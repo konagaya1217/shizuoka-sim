@@ -709,7 +709,7 @@ const SPOT_DEF=[
   ['浜名湖・弁天島',34.692,137.605,'うなぎ','🐍','湖に立つ赤い大鳥居。浜名湖といえばうなぎ。'],
   ['浜松',34.70506,137.73569,'浜松餃子','🥟','餃子の消費量で宇都宮と毎年バトルする街。'],
   ['袋井',34.75,137.92,'たまごふわふわ','🥚','東海道どまん中。江戸時代の名物料理。'],
-  ['掛川城',34.775,138.014,'クラウンメロン','🍈','山内一豊の城。メロンは1玉1万円もある。'],
+  ['掛川城',34.7752,137.9986,'クラウンメロン','🍈','山内一豊の城。メロンは1玉1万円もある。'],
   ['御前崎',34.612,138.212,'しらす','🍚','遠州灘に突き出た岬。白い灯台が目印。'],
   ['牧之原台地',34.77,138.17,'深蒸し茶','🍵','見わたすかぎりの大茶園。'],
   ['寸又峡',35.15,138.10,'川根茶','🍃','夢の吊橋。南アルプスの入り口。'],
@@ -769,7 +769,7 @@ const SPOT_DEF=[
   ['浄蓮の滝',34.87242,138.92426,'天城わさび','🌱','柱状節理の崖から落ちる滝。わさび田が広がる。'],
   ['熱川バナナワニ園',34.81641,139.06799,'園内バナナ','🍌','温泉熱の温室でバナナが育ち、ワニがいる。'],
   ['城ヶ崎海岸',34.87555,139.10878,'伊豆高原のジャム','🍯','溶岩の断崖にかかる門脇吊橋と灯台。'],
-  ['伊豆シャボテン動物公園',34.9070,139.0990,'サボテンステーキ','🌵','カピバラが温泉に入る元祖。サボテンのピラミッド温室。'],
+  ['伊豆シャボテン動物公園',34.9190,139.1110,'サボテンステーキ','🌵','カピバラが温泉に入る元祖。サボテンのピラミッド温室。'],
   ['一碧湖',34.92889,139.10585,'伊豆高原ビール','🍺','伊豆の瞳と呼ばれる森の中の湖。白鳥ボート。'],
   ['東海館',34.97169,139.09706,'伊東の干物定食','🍱','松川沿いの木造3階建て温泉旅館。てっぺんに望楼。'],
   ['熱海城',35.0904,139.0752,'熱海プリン','🍮','錦ヶ浦の丘の上の天守閣。熱海の街と海を見下ろす。'],
@@ -1075,6 +1075,11 @@ function build(progress){
   for(const s of SPOTS) s.clr=CLR[s.name]||Math.max(16,s.lr*0.9);
   // 敷地をならす
   for(const s of SPOTS){ s.x=s.lx; s.z=s.lz; s.y=Math.max(0,terrainH(s.lx,s.lz)); s.ly=s.y; if(terrainH(s.lx,s.lz)<0.6) continue; const h0=terrainH(s.lx,s.lz); const R0=Math.max(s.lr,s.clr||0); if(!['大室山','富士山頂','河津桜並木'].includes(s.name)) stamp(s.lx,s.lz,R0*1.5,(k,dd)=>{ if(HG[k]<0) return; const t=smooth(R0*0.95,R0*1.5,dd); HG[k]=lerp(h0,HG[k],t); }); s.ly=h0; }
+  { const s=SPOTS.find(q=>q.name==='寸又峡'); if(s){ const a=0.5, ax=Math.cos(a), az=Math.sin(a), h0=s.ly, lakeY=h0-9; s.sumY=lakeY; s.sumAx=a; // 寸又峡：深い谷の底に細長い湖（大間ダム湖）
+    stamp(s.lx,s.lz,72,(k,dd)=>{ if(HG[k]<0) return; const i=k%VW, j=Math.floor(k/VW); const x=X0+i*CELL-s.lx, z=Z0+j*CELL-s.lz; const u=x*ax+z*az, v=-x*az+z*ax; const w=8+3*Math.cos(u/12); const e=Math.max(Math.abs(v)/w,Math.abs(u)/44); if(e<2.4){ const t=smooth(0.85,2.4,e); HG[k]=Math.min(HG[k],lerp(lakeY-4,HG[k],t)); } }); } }
+  { const s=SPOTS.find(q=>q.name==='大室山'); if(s){ let top=-1e9; stamp(s.lx,s.lz,15,(k,dd)=>{ if(HG[k]>top) top=HG[k]; }); s.omTop=top; // 大室山：平らな頂上の真ん中に浅い火口をつくる
+    stamp(s.lx,s.lz,12,(k,dd)=>{ if(HG[k]<0) return; HG[k]=Math.min(HG[k], top-3.4*(1-Math.pow(Math.min(1,dd/11),2))); }); } }
+  { const s=SPOTS.find(q=>q.name==='龍宮窟'); if(s){ stamp(s.lx,s.lz,15,(k,dd)=>{ if(HG[k]<-1.5) return; const t=Math.min(1,Math.max(0,(dd-10)/4)); HG[k]=HG[k]*t+(-1.6)*(1-t); }); } } // 龍宮窟：ハートの穴の底まで地面を下げる（海とつながる）
   const inZone=(x,z,pad)=>{ for(const s of SPOTS){ if(Math.hypot(x-s.lx,z-s.lz)<s.lr+(pad||0)) return true; } return false; };
   // みかん
   seed=4242; const MIKAN=[];
@@ -2301,7 +2306,7 @@ async function init(){
   try{ if(document.fonts) await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,300))]); }catch(e){}
   buildSky(); TT('buildSky'); buildTerrain(); TT('buildTerrain'); buildWater(); TT('buildWater'); buildBorder(); buildRivers(); buildRoads(); TT('buildRoads'); buildRailways(); TT('rail'); buildTunnels(); TT('tunnels'); await tick();
   setStatus('街と木を置いています…',0.7); await tick();
-  await LU_READY; trackSet('LM',buildLandmarks2); TT('LM_buildLandmarks'); trackSet('SA',buildServiceAreas); TT('SA_buildServiceArea'); trackSet('富士急',buildFujiQ); trackSet('さわやか',buildSawayaka); trackSet('SHOP',buildShops); fitAllClear(); TT('fitAllClear'); buildHamamatsuBase(); clearUnderFacilities(); buildLocalRoads(); TT('clearUnderFacilities'); if(PHOTO&&RB.on) G.TOWN.length=0; buildTowns(); TT('buildTowns'); buildTrees(); TT('buildTrees'); buildProps(); TT('buildProps'); buildScenery(); TT('buildScenery'); buildBorderSign(); buildIndustry(); buildLabels(); buildClouds(); mergeStatic(); await tick();
+  await LU_READY; trackSet('LM',buildLandmarks2); TT('LM_buildLandmarks'); trackSet('SA',buildServiceAreas); TT('SA_buildServiceArea'); trackSet('富士急',buildFujiQ); trackSet('さわやか',buildSawayaka); trackSet('SHOP',buildShops); fitAllClear(); for(const f of POSTFIT){ const n0=scene.children.length, l0=LMB.length; try{ f(); }catch(e){ console.error('postfit',e); } if(window.SCALE2){ const ob=scene.children.slice(n0); if(ob.length){ /* 名所に一番近い物を中心に縮める（海の上の物が陸へ寄りすぎないように） */ const sp=f.sp||[ob[0].position.x,ob[0].position.z]; let pv=null, bd=1e18; for(const o of ob){ _sb.setFromObject(o); if(_sb.isEmpty()) continue; _sb.getCenter(_sv); const d=(_sv.x-sp[0])**2+(_sv.z-sp[1])**2; if(d<bd){ bd=d; pv=[_sv.x,_sv.z]; } } if(pv) shrinkSet(ob,LMB.slice(l0),pv); } } } TT('fitAllClear'); buildHamamatsuBase(); clearUnderFacilities(); buildLocalRoads(); TT('clearUnderFacilities'); if(PHOTO&&RB.on) G.TOWN.length=0; buildTowns(); TT('buildTowns'); buildTrees(); TT('buildTrees'); buildProps(); TT('buildProps'); buildScenery(); TT('buildScenery'); buildBorderSign(); buildIndustry(); buildLabels(); buildClouds(); mergeStatic(); await tick();
   buildSpots(); TT('buildSpots'); buildMini(); TT('mini'); buildMikan(); TT('mikan'); buildAichi(); TT('aichi'); buildChar(); buildVoxChar(); TT('char'); buildTraffic(); TT('traffic'); buildInvaders(); TT('inv'); buildRailNet(); TT('railnet'); buildMapImg(); try{ setMiniZ(0); }catch(e){} TT('buildMapImg'); buildPolish(); TT('polish');
   const has=load();
   const sp=S.pos?{x:S.pos[0],z:S.pos[1]}:{x:G.SPOTS[0].x+40,z:G.SPOTS[0].z-30};
@@ -2688,7 +2693,7 @@ function instList(list,geo,mat,far,setup){ if(!list.length) return; const map=in
 function buildScenery(){
   const rnd=(()=>{ let a=12345; return ()=>{ a=(a*16807)%2147483647; return a/2147483647; }; })();
   // 茶畑：等高線に沿うかまぼこ形の畝が並ぶ。ところどころに防霜ファン
-  const TEA=[[34.775,138.15,190,0.3],[34.795,138.035,100,1.1],[34.895,138.245,90,0.6],[35.195,138.69,100,0.2],[35.0,138.1,110,0.9],[34.97,138.33,70,1.4],[34.80,137.99,70,0.5]];
+  const TEA=[[34.775,138.060,70,0.8],[34.775,138.15,190,0.3],[34.795,138.035,100,1.1],[34.895,138.245,90,0.6],[35.195,138.69,100,0.2],[35.0,138.1,110,0.9],[34.97,138.33,70,1.4],[34.80,137.99,70,0.5]];
   const hedge=[], fanP=[], fanH=[];
   for(const [la,lo,r,ang] of TEA){ scatterGrid([la,lo],r*0.85,11,3.3,ang,(x,z,u,v)=>{ if(rnd()<0.12||!sceneryOK(x,z,4)) return false; const h=G.terrainH(x,z); if(h>160) return false; hedge.push({x,y:h,z,ry:-ang,c:[0x2f6b2a,0x3a7a2e,0x2a5f26][Math.floor(rnd()*3)]}); return true; });
     scatterGrid([la,lo],r*0.8,28,28,ang,(x,z)=>{ if(rnd()<0.35||!sceneryOK(x,z,5)) return false; const h=G.terrainH(x,z); fanP.push({x,y:h,z}); fanH.push({x,y:h+6.2,z,ry:rnd()*6}); return true; }); }
@@ -3095,9 +3100,18 @@ function blackShip(x,z,ry){ const g=new THREE.Group(); const hull=0x1f1f22;
   for(const [zz,h] of [[-9,20],[1,23],[10,18]]){ part(g,new THREE.CylinderGeometry(0.35,0.45,h,8),0x6e4524,0,4+h/2,zz); for(let q=0;q<2;q++){ part(g,B(10-q*3,0.3,0.3),0x6e4524,0,9+q*6,zz); part(g,B(9-q*3,5,0.15),0xf3efe6,0,11.5+q*6,zz+0.4); } }
   part(g,new THREE.CylinderGeometry(1,1.1,8,12),0x2b2b2b,0,8.5,-2); for(const sd of [-1,1]){ const wh=new THREE.CylinderGeometry(4,4,1.6,16); wh.rotateZ(Math.PI/2); part(g,wh,0x3a2a22,sd*5.2,2.5,-2); }
   g.position.set(x,0,z); g.rotation.y=ry||0; scene.add(g); return g; }
-function reflector(s){ const g=new THREE.Group(); const brick=0xa8553a, iron=0x3a3f45;
-  part(g,B(18,5,9),brick,0,2.5,0); for(const xx of [-4.5,4.5]){ part(g,B(4,24,4),brick,xx,17,0); for(let yy=6;yy<28;yy+=4){ part(g,B(4.4,0.35,4.4),iron,xx,yy,0); } for(const c of [[-2.1,-2.1],[2.1,-2.1],[-2.1,2.1],[2.1,2.1]]) part(g,B(0.35,24,0.35),iron,xx+c[0],17,c[1]); }
-  place(g,s,0.2); solid(s,18,9,29,0.2); }
+function reflector(s){ // 韮山反射炉：伊豆石の炉体の上にれんがの煙突が2本ずつ、L字に4本。黒い鉄骨の補強枠。うしろに茶畑
+  const g=new THREE.Group(); const brick=0xa04a32, stone=0xc2b69c, iron=0x25292d;
+  const unit=(ox,oz,ry)=>{ const u=grp(); part(u,B(13,5.6,6.4),stone,0,2.8,0); part(u,B(13.4,0.4,6.8),0x8f8676,0,5.7,0); for(const xx of [-3.6,3.6]) part(u,B(2.2,2.2,0.2),0x2a2420,xx,1.4,3.25);
+    for(const xx of [-3.4,3.4]){ const ch=new THREE.CylinderGeometry(1.3*1.41,1.75*1.41,19,4); ch.rotateY(Math.PI/4); part(u,ch,brick,xx,5.9+9.5,0);
+      for(const [cx,cz] of [[-1,-1],[1,-1],[-1,1],[1,1]]) segBox(u,[xx+cx*1.95,5.9,cz*1.95],[xx+cx*1.55,24.4,cz*1.55],0.28,iron);
+      for(let yy=7.5;yy<24;yy+=3.3){ const w=3.9-(yy-5.9)/18.5*0.8; part(u,B(w+0.3,0.3,0.3),iron,xx,yy,w/2); part(u,B(w+0.3,0.3,0.3),iron,xx,yy,-w/2); part(u,B(0.3,0.3,w+0.3),iron,xx+w/2,yy,0); part(u,B(0.3,0.3,w+0.3),iron,xx-w/2,yy,0); }
+      for(let yy=7.5;yy<20;yy+=3.3){ const w=3.9-(yy-5.9)/18.5*0.8; segBox(u,[xx-w/2,yy,w/2+0.05],[xx+w/2,yy+3.3,w/2+0.05],0.18,iron); segBox(u,[xx+w/2,yy,-w/2-0.05],[xx-w/2,yy+3.3,-w/2-0.05],0.18,iron); } }
+    u.position.set(ox,0,oz); u.rotation.y=ry; g.add(u); };
+  unit(0,0,0); unit(-9.7,9.7,Math.PI/2);
+  for(let i=0;i<6;i++) part(g,B(30,1.2,1.5),0x3f7a2e,-2,0.6,-9-i*2.6,0,{flatShading:true}); // 茶畑
+  part(g,B(34,0.3,30),0xcfc6b0,-3,0.15,2);
+  place(g,s,0.2); solid(s,14,7,24,0.2); solid(s,7,14,24,0.2,-9.7,9.7); }
 function govOffice(s){ const g=new THREE.Group(); const wt=winTex();
   // 東館（高層。上部に展望ロビー）
   const tw=boxTex(16,44,14,wt,2.2,2.6,0xd9dcdf); tw.position.set(-14,22,-6); tw.castShadow=true; g.add(tw); part(g,B(17,3,15),0x3a4a5c,-14,40,-6); part(g,B(17,1,15),0x8a8e94,-14,44.5,-6);
@@ -3146,12 +3160,16 @@ function actTower(s){ const g=new THREE.Group(); const W1=26,D1=13,H1=48, W2=19,
   for(let i=0;i<4;i++){ const v=new THREE.CylinderGeometry(2.6,2.6,22,14,1,false,0,Math.PI); v.rotateZ(Math.PI/2); v.rotateY(Math.PI/2); v.rotateZ(0); const m=new THREE.Mesh(v,new THREE.MeshLambertMaterial({color:0x9fb9b2,transparent:true,opacity:0.8})); m.rotation.y=Math.PI/2; m.position.set(-6+i*5.4,4.2,12); g.add(m); part(g,B(5.2,4.2,22),0xd8d2c8,-6+i*5.4,2.1,12); }
   part(g,B(60,0.6,44),0xcfc6b8,4,0.3,4);
   place(g,s,0.25); solid(s,W1,D1,H1+H2+3,0.25); solid(s,40,16,8,0.25,8,-6); solid(s,22,22,6,0.25,2,12); }
-function hoorai(s){ // 大井川をまたぐ木の橋
-  const r=G.RIVS.find(q=>q.n==='大井川'); let bi=0,bd=1e18; for(let i=0;i<r.N;i++){ const d=(r.X[i]-s.lx)**2+(r.Z[i]-s.lz)**2; if(d<bd){bd=d;bi=i;} }
-  const a=Math.max(0,bi-2), b=Math.min(r.N-1,bi+2); const ang=Math.atan2(r.X[b]-r.X[a],r.Z[b]-r.Z[a])+Math.PI/2; const L=r.W[bi]*2.6+20; const y=r.S[bi]+3; const g=new THREE.Group(); const wood=0xa7784a;
-  part(g,B(2.6,0.5,L),wood,0,y,0); for(const sd of [-1,1]) part(g,B(0.25,0.8,L),0x7a5634,sd*1.25,y+0.7,0);
-  for(let zz=-L/2;zz<=L/2;zz+=5){ part(g,B(0.5,y+1,0.5),0x6e4524,-1,(y-1)/2,zz); part(g,B(0.5,y+1,0.5),0x6e4524,1,(y-1)/2,zz); }
-  g.position.set(r.X[bi],0,r.Z[bi]); g.rotation.y=ang; scene.add(g); LMB.push({x:r.X[bi],z:r.Z[bi],y:0,w:2.6,d:L,h:y+0.25,rot:ang,deck:true}); }
+function hoorai(s){ // 蓬莱橋：大井川の端から端まで、低くて細い木の歩道橋。たくさんの細い橋脚、低い手すり、片側に番小屋
+  let r=null, bi=0,bd=1e18; for(const q of G.RIVS){ if(q.n!=='大井川') continue; for(let i=0;i<q.N;i++){ const d=(q.X[i]-s.lx)**2+(q.Z[i]-s.lz)**2; if(d<bd){bd=d;bi=i;r=q;} } } if(!r) return; /* 大井川は何本かに分かれて入っているので、いちばん近いものを使う */
+  const a=Math.max(0,bi-2), b=Math.min(r.N-1,bi+2); const ang=Math.atan2(r.X[b]-r.X[a],r.Z[b]-r.Z[a])+Math.PI/2; const dx=Math.sin(ang), dz=Math.cos(ang); const S=r.S[bi], cx=r.X[bi], cz=r.Z[bi];
+  const bank=sd=>{ for(let d=4;d<160;d+=1){ if(G.terrainH(cx+dx*d*sd,cz+dz*d*sd)>S+1.6) return d; } return r.W[bi]*1.4+10; };
+  const e1=bank(1)+3, e0=bank(-1)+3; const L=e0+e1, mid=(e1-e0)/2; const y=S+1.7; const g=new THREE.Group(); const wood=0xb08654;
+  part(g,B(2.2,0.35,L),wood,0,y,mid); for(let zz=-e0;zz<=e1;zz+=1.1) part(g,B(2.4,0.08,0.18),0x8a6640,0,y+0.2,zz);
+  for(const sd of [-1,1]){ part(g,B(0.12,0.12,L),0x7a5634,sd*1.15,y+0.75,mid); for(let zz=-e0;zz<=e1;zz+=2.2) part(g,B(0.12,0.75,0.12),0x7a5634,sd*1.15,y+0.4,zz); }
+  for(let zz=-e0+2;zz<=e1-2;zz+=4.4){ for(const sd of [-1,1]) part(g,new THREE.CylinderGeometry(0.22,0.26,y-S+2,6),0xb8b4aa,sd*0.75,(y+S-2)/2,zz); part(g,B(2.2,0.3,0.4),0xb8b4aa,0,y-0.35,zz); }
+  g.position.set(cx,0,cz); g.rotation.y=ang; scene.add(g); LMB.push({x:cx+dx*mid,z:cz+dz*mid,y:0,w:2.2,d:L,h:y+0.18,rot:ang,deck:true});
+  const nb=(cz+dz*e1<cz-dz*e0)?1:-1, ee=nb>0?e1:e0; const hx=cx+dx*(ee+5)*nb+dz*3.5, hz=cz+dz*(ee+5)*nb-dx*3.5; const hut=grp(); part(hut,B(4,2.8,3),0x8a6a48,0,1.4,0); part(hut,B(4.2,0.3,3.2),0xf2ece0,0,2,0); croof(hut,5.4,4.4,1.4,0x3a3f45,0,2.8,0,0,0.14); addAt(hut,hx,hz,null,ang); }
 function sekisho(s){ const g=new THREE.Group(); const wall=0xf3efe6, wood=0x5a3a24, roof=0x4a4e54;
   part(g,B(20,1,12),0xb9b2a4,0,0.5,0); part(g,B(18,6,10),wall,0,4,0); for(let xx=-8;xx<=8;xx+=4) part(g,B(0.6,6,0.6),wood,xx,4,5.1);
   const rf=new THREE.CylinderGeometry(4,11,4,4,1); rf.rotateY(Math.PI/4); rf.scale(1.1,1,0.7); part(g,rf,roof,0,9,0);
@@ -3283,113 +3301,406 @@ function kura(g,w,d,h,x,z,ry,namako){ const wall=namako?new THREE.Mesh(B(w,h*0.4
   const r=new THREE.CylinderGeometry(0.01,1,2.2,4,1); r.rotateY(Math.PI/4); r.scale(w*0.75,1,d*0.75); part(g,r,0x3a3d42,x,h+1.1,z,ry||0); }
 
 // ---- 遠州 ----
-function lmBenten(s){ // 浜名湖の水中に立つ赤い大鳥居と弁天島の浜
-  let bx=s.lx, bz=s.lz; for(let r=10;r<120;r+=6){ let f=false; for(let a=0;a<16;a++){ const x=s.lx+Math.cos(a/16*6.28)*r, z=s.lz+Math.sin(a/16*6.28)*r; if(G.terrainH(x,z)<-1.2){ bx=x; bz=z; f=true; break; } } if(f) break; }
-  torii(bx,bz,2.0,0,0.5); for(let i=0;i<6;i++){ const a=i*1.1; pineTree(s.lx+Math.cos(a)*14,s.lz+Math.sin(a)*9,6+i%3); } monument(s); }
-function lmKakegawa(s){ castle2(s,0.95,3,true); const p=at(s,0.3); const g=grp(); hall(g,26,12,4,0xf2efe6,0x4a4f55,0,0,0); part(g,B(27,0.8,13),0x9a948a,0,0.4,0); const [x,z]=p(0,-34); addAt(g,x,z,null,0.3); sigA({lx:x,lz:z,ly:gy(x,z)},26,12,9,0.3); monAt(s,p(22,20)); }
-function lmFukuroi(s){ // 東海道どまん中茶屋（木造の茶屋と大きな看板）
-  const g=grp(); plaza(g,22,16); hall(g,12,8,4,0xf2efe6,0x4a4f55,0,0.6,0); part(g,B(12.2,1.4,8.2),0x3a2a1e,0,1.3,0); part(g,B(12.4,0.5,0.6),0xb03a2e,0,4.2,4.3); const t=textTex('東海道どまん中',{fs:56,color:'#fff',bg:'#7a2e22'}); const p=new THREE.Mesh(new THREE.PlaneGeometry(10,10/t.userData.aspect),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide})); p.position.set(0,7.6,4.5); g.add(p);
-  part(g,new THREE.CylinderGeometry(0.2,0.2,6,6),0x5a3a24,-6,3,6); const nb=part(g,B(1.2,5,0.1),0xffffff,-6,4,6.1); place(g,s,0.2); sigA(s,12,8,8,0.2); }
-function lmKokubunji(s){ // 遠江国分寺跡：芝生に七重塔・金堂の礎石が並ぶ
-  const g=grp(); part(g,B(60,0.4,44),0x8cc05c,0,0.2,0); for(let i=-2;i<=2;i++) for(let j=-1;j<=1;j++) part(g,new THREE.CylinderGeometry(0.9,1.1,0.8,8),0xb8b2a6,i*4.5-14,0.6,j*4.5);
-  for(let i=-1;i<=2;i++) for(let j=-1;j<=2;j++) part(g,new THREE.CylinderGeometry(0.8,1,0.7,8),0xb8b2a6,14+i*3.4,0.55,j*3.4-2); part(g,B(16,0.8,12),0xb0705a,-14,0.5,0); part(g,B(12,0.8,12),0xb0705a,15,0.5,-0.5); for(const sx of [-2.2,2.2]) part(g,B(0.5,4,0.5),0xc8402e,sx,2,-18); part(g,B(6,0.6,1),0x3a3f45,0,4.2,-18);
-  hall(g,8,6,3.5,0x8a5a34,0x4a4f55,0,0.4,16); place(g,s,0.1); sigA(s,8,6,8,0.1,0,16); monAt(s,at(s,0.1)(0,-24)); }
-function lmOguni(s){ // 小國神社：杉の森、大きな赤い鳥居、檜皮葺の社殿
+function lmBenten(s){ // 浜名湖・弁天島：浜から少し沖の湖の中に立つ朱色の大鳥居。浜には松
+  let best=null; for(let r=0;r<=56;r+=2) for(let a=0;a<32;a++){ const t=a/32*Math.PI*2, x=s.lx+Math.sin(t)*r, z=s.lz+Math.cos(t)*r, h=G.terrainH(x,z); if(h>-1.4||h<-4.8) continue;
+      let sd=99, st=0; for(let b=0;b<24;b++){ const u=b/24*Math.PI*2; for(let q=2;q<=30;q+=2){ if(G.terrainH(x+Math.sin(u)*q,z+Math.cos(u)*q)>0.3){ if(q<sd){ sd=q; st=u; } break; } } }
+      if(sd<10||sd>24) continue; if(!offRoad(x,z,11)||(G.railNear&&G.railNear(x,z,10))) continue; const sc=Math.abs(sd-14)+r*0.12; if(!best||sc<best.sc) best={x,z,sc,st}; }
+  if(best){ torii(best.x,best.z,2.0,-1.2,best.st); solid({lx:best.x,lz:best.z,ly:0},18,3,22,best.st); }
+  let n=0; for(let i=0;i<60&&n<10;i++){ const a=i*0.77, r=8+(i%6)*5; const x=s.lx+Math.sin(a)*r, z=s.lz+Math.cos(a)*r; if(G.terrainH(x,z)<0.8) continue; kuromatsu(x,z,6+(i%3),0.12,a,false); n++; }
+  monument(s); }
+function clearR(x,z,max){ let R=0; for(let r=4;r<=max;r+=2){ if(G.roadClear(x,z,r)&&!(typeof railNear==='function'&&railNear(x,z,r))) R=r; else break; } return R; } // 道路と線路にかからない半径
+function coastPt(s,dir,max){ for(let d=0;d<(max||170);d+=1){ const x=s.lx+Math.sin(dir)*d, z=s.lz+Math.cos(dir)*d; if(G.terrainH(x,z)<0.6) return {x,z,d}; } return null; } // 名所から海の方向へ進んで、最初に海岸になる点
+function willow(g,x,z,s,y){ s=s||1; y=y||0; part(g,new THREE.CylinderGeometry(0.2*s,0.32*s,3.6*s,6),0x5a4630,x,y+1.8*s,z); for(let i=0;i<7;i++){ const a=i/7*6.283+0.3; part(g,new THREE.ConeGeometry(0.95*s,3.8*s,5,1,true),i%2?0x8fbf4a:0x76a83c,x+Math.cos(a)*1.0*s,y+2.9*s,z+Math.sin(a)*1.0*s,0,{side:THREE.DoubleSide}); } part(g,new THREE.SphereGeometry(1.4*s,8,6),0x86b848,x,y+4.5*s,z); } // 柳：垂れた枝
+function turbine(x,z,h,ry){ const g=grp(); part(g,new THREE.CylinderGeometry(0.32,0.7,h,10),0xf4f4f2,0,h/2,0); part(g,B(1.1,1.1,2.6),0xf4f4f2,0,h+0.4,-0.2); const rot=grp(); rot.position.set(0,h+0.4,1.3);
+  for(let i=0;i<3;i++){ const piv=grp(); piv.rotation.z=i*2.0944; const b=new THREE.Mesh(B(0.55,h*0.45,0.12),M(0xffffff)); b.position.y=h*0.225; piv.add(b); rot.add(piv); } part(rot,new THREE.SphereGeometry(0.5,8,6),0xffffff,0,0,0); g.add(rot); rot.userData.spd=1.0+hsh(x*0.37)*0.7; rot.rotation.z=hsh(z)*6; SPIN.push(rot); return addAt(g,x,z,null,ry); } // 風力発電の風車（羽根が回る）
+function fishBoat(x,z,ry,s){ s=s||1; const g=grp(); part(g,B(2.4*s,1.2*s,7*s),0xf6f6f2,0,0.6*s,0); const bw=new THREE.ConeGeometry(1.2*s,2.4*s,4); bw.rotateX(Math.PI/2); bw.rotateZ(Math.PI/4); bw.scale(1,0.5,1); part(g,bw,0xf6f6f2,0,0.7*s,4.6*s); part(g,B(2.46*s,0.25*s,7.05*s),0x2f6fb0,0,1.05*s,0); part(g,B(1.6*s,1.4*s,1.8*s),0xffffff,0,1.9*s,-1.2*s); part(g,B(1.7*s,0.15*s,1.9*s),0x2f6fb0,0,2.65*s,-1.2*s); part(g,new THREE.CylinderGeometry(0.06*s,0.08*s,3.5*s,5),0x8a8a8a,0,3.2*s,1.4*s); return addAt(g,x,z,0.05,ry); } // 小さな漁船（白い船体に青い線）
+function shoreFoam(x,z,dir,n,len){ // 岸から沖へ向かう方向 dir の白波を、岸に平行に何本か
+  let sx=x, sz=z; for(let r=0;r<160;r+=2){ const xx=x+Math.sin(dir)*r, zz=z+Math.cos(dir)*r; if(G.terrainH(xx,zz)<-0.3){ sx=xx; sz=zz; break; } }
+  for(let i=0;i<n;i++){ const d=3+i*4.5, ox=Math.sin(dir)*d, oz=Math.cos(dir)*d; for(let j=-2;j<=2;j++){ const px=sx+ox+Math.cos(dir)*j*len*0.9+(hsh(i*7+j)-0.5)*3, pz=sz+oz-Math.sin(dir)*j*len*0.9; if(G.terrainH(px,pz)>-0.2) continue; const f=new THREE.Mesh(B(len*(0.6+hsh(i+j*3)*0.5),0.06,0.8+hsh(j+i)*0.8),new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:0.75})); f.position.set(px,0.12,pz); f.rotation.y=dir+Math.PI/2; scene.add(f); } } }
+function sakura2(x,z,s,ox,oz){ const g=grp(); s=s||1; if(!offRoad(x,z,2.4*s)) return null; part(g,new THREE.CylinderGeometry(0.3*s,0.5*s,3.2*s,6),0x4e3220,0,1.6*s,0); segBox(g,[0,2.8*s,0],[ox*0.9,4.0*s,oz*0.9],0.35*s,0x4e3220);
+  [[0,4.6,0,2.5,0xee6aa2],[ox*0.95,4.3,oz*0.95,2.3,0xf283b6],[ox*0.4-oz*0.6,5.3,oz*0.4+ox*0.6,1.9,0xe75b98],[-ox*0.3+oz*0.7,4.9,-oz*0.3-ox*0.7,1.8,0xf59ac2]].forEach(([a,b,c,r,col])=>part(g,new THREE.IcosahedronGeometry(r*s,1),col,a*s,b*s,c*s,0,{flatShading:true})); return addAt(g,x,z); } // 河津桜：濃いピンク、川側に枝を張り出す
+
+function lmKakegawa(s){ // 掛川城：天守山の上の木造の天守（三層四階）、太鼓櫓、ふもとに二の丸御殿と大手門
+  KEEPCLEAR.push([s.lx,s.lz,36]); const R=Math.max(18,Math.min(30,clearR(s.lx,s.lz,30))); const k=R/30; const rot=0.3, p=at(s,rot);
+  const g=grp(); const W=0xf6f3ea, RF=0x3d4247, WD=0x5a4030;
+  ishigaki(g,26*k,22*k,21*k,17*k,7*k,0,-6*k); // 天守山の石垣
+  const t1=grp(); t1.position.set(0,7*k,-6*k); g.add(t1); part(t1,B(21*k,0.4,17*k),0xb8b098,0,0.2,0);
+  ishigaki(t1,11*k,10*k,9.5*k,8.5*k,3.2*k,-1.5*k,-1*k); const kp=grp(); kp.position.set(-1.5*k,3.2*k,-1*k); t1.add(kp); keep(kp,3,9*k,8*k,3.4*k,0);
+  // 太鼓櫓（二重の小さな櫓）
+  texBox(t1,4.5*k,2.8*k,4*k,castleWallTex(),2,2.8*k,0xffffff,6.5*k,0,4*k); croof(t1,6*k,5.5*k,1.4*k,RF,6.5*k,2.8*k,4*k,0,0.14); texBox(t1,3*k,2*k,2.6*k,castleWallTex(),2,2,0xffffff,6.5*k,3.6*k,4*k); croof(t1,4.4*k,4*k,1.6*k,RF,6.5*k,5.6*k,4*k,0,0.16);
+  // 土塀
+  for(const [x0,z0,x1,z1] of [[-10,7,10,7],[-10,-7,-10,7],[10,-7,10,7]]){ const L=Math.hypot(x1-x0,z1-z0)*k; const w=part(t1,B(0.8,1.4,L),0xefe9dc,(x0+x1)/2*k,0.7,(z0+z1)/2*k); w.rotation.y=Math.atan2(x1-x0,z1-z0); const r2=part(t1,B(1.4,0.4,L+0.4),RF,(x0+x1)/2*k,1.55,(z0+z1)/2*k); r2.rotation.y=w.rotation.y; }
+  // 二の丸御殿：白い壁と瓦屋根の低い建物がいくつもつながる
+  const gd=grp(); gd.position.set(0,0,16*k); g.add(gd); part(gd,B(30*k,0.5,12*k),0xd8cfbf,0,0.25,0);
+  [[-9,0,9,6,3],[1,-1,10,7,3.4],[10,1,7,6,3],[-2,4.5,6,3,2.6]].forEach(([x,z,w,d,h])=>{ part(gd,B(w*k,h*k,d*k),W,x*k,0.5+h*k/2,z*k); for(let i=0;i<Math.floor(w/2);i++) part(gd,B(0.25,h*k*0.7,0.1),WD,(x-w/2+1+i*2)*k,0.5+h*k*0.42,(z+d/2)*k+0.06); hipRoof(gd,(w+1.4)*k,(d+1.4)*k,Math.max(1.8,d*0.5)*k,0x4a4f55,x*k,0.5+h*k+Math.max(1.8,d*0.5)*k/2,z*k,0); });
+  hafu(gd,4*k,1.8*k,0xf6f3ea,-2*k,0.5+3*k,7.2*k,0); // 玄関の唐破風
+  // 大手門
+  const om=grp(); om.position.set(-15*k,0,24*k); g.add(om); for(const sd of [-1,1]) part(om,B(1*k,4.5*k,1*k),WD,sd*3*k,2.25*k,0); part(om,B(8*k,2.2*k,3*k),W,0,5.6*k,0); croof(om,10*k,5*k,1.8*k,RF,0,6.7*k,0,0,0.14); part(om,B(6*k,0.5*k,0.8*k),WD,0,4.3*k,0);
+  place(g,s,rot); solid(s,26*k,22*k,7*k+3.2*k+12*k,rot,0,-6*k); solid(s,30*k,12*k,5*k,rot,0,16*k);
+  for(let i=0;i<9;i++){ const a=i/9*6.283; const [x,z]=p(Math.cos(a)*(R+2),-6*k+Math.sin(a)*(R-6)); if(offRoad(x,z,2)) (i%3?pineTree(x,z,5.5):sakuraTree(x,z,1)); }
+  monAt(s,p(18*k,30*k)); }
+function nearClear(s,R,max){ if(G.roadClear(s.lx,s.lz,R)&&G.terrainH(s.lx,s.lz)>0.6) return [s.lx,s.lz]; for(let r=4;r<=(max||50);r+=3) for(let a=0;a<20;a++){ const x=s.lx+Math.cos(a/20*6.283)*r, z=s.lz+Math.sin(a/20*6.283)*r; if(G.terrainH(x,z)>0.6&&G.roadClear(x,z,R)&&!(typeof railNear==='function'&&railNear(x,z,R))) return [x,z]; } return [s.lx,s.lz]; } // 名所のすぐ近くで、道路にかからない場所
+function roadside(cx,cz,r0,r1,gap,max){ const P=[]; for(let x=cx-r1;x<=cx+r1;x+=2.5) for(let z=cz-r1;z<=cz+r1;z+=2.5){ const d=Math.hypot(x-cx,z-cz); if(d<r0||d>r1) continue; if(offRoad(x,z,1.6)&&!offRoad(x,z,4.2)&&G.terrainH(x,z)>0.6) P.push([x,z,d]); } P.sort((a,b)=>a[2]-b[2]); const out=[]; for(const p of P){ if(out.length>=max) break; if(out.every(q=>Math.hypot(q[0]-p[0],q[1]-p[1])>=gap)) out.push(p); } return out; } // 道路のすぐ脇に並ぶ点（並木用）
+function oldPine(x,z,h,ry){ const g=grp(); h=h||8; const lean=0.12+hsh(x+z)*0.15; part(g,new THREE.CylinderGeometry(0.32,0.5,h,6),0x5a3e2a,0,h/2,0).rotation.z=lean; [[1.9,0.6,h-0.3],[1.5,-0.4,h-1.2],[1.1,0.3,h+0.5]].forEach(([r,o,y],i)=>{ const m=part(g,new THREE.CylinderGeometry(r,r*1.15,0.8,8),[0x2c5228,0x335c2c,0x2a4f26][i],o+lean*h*0.5,y,0,0,{flatShading:true}); m.scale.z=0.8; }); return addAt(g,x,z,null,ry||0); } // 街道の古い松（少し傾いた幹に平たい葉）
+function momiji(x,z,s,col){ const g=grp(); s=s||1; if(!offRoad(x,z,2.2*s)) return g; part(g,new THREE.CylinderGeometry(0.22*s,0.34*s,3*s,6),0x5a3a24,0,1.5*s,0); part(g,new THREE.IcosahedronGeometry(2.2*s,1),col||[0xd8452a,0xe8762e,0xc8302a][Math.floor(hsh(x*3+z)*3)],0,3.9*s,0,0,{flatShading:true}).scale.y=0.8; return addAt(g,x,z); } // もみじ（赤〜橙）
+function falls(g,x,y,z,w,h){ const wt=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map:cvT('fallTex',32,128,(c,ww,hh)=>{ for(let j=0;j<hh;j++){ c.fillStyle=`rgba(240,250,255,${0.6+0.4*Math.random()})`; c.fillRect(0,j,ww,1); } }),transparent:true,opacity:0.92,side:THREE.DoubleSide})); wt.position.set(x,y+h/2,z); g.add(wt); wt.material.map.wrapT=THREE.RepeatWrapping; if(!WFALLS.includes(wt.material.map)) WFALLS.push(wt.material.map); return wt; } // 流れ落ちる滝の面
+function slopeHotel(hx,hz,ry,i,hmin,hvar){ const hh=(hmin||8)+hsh(i*3)*(hvar||8), w=6+hsh(i)*3; const hg=grp(); const col=[0xf4f0e6,0xe8e0d0,0xf8f8f4,0xe6dccb][i%4]; part(hg,B(w,hh,5),col,0,hh/2,0); for(let f=1.6;f<hh-0.5;f+=1.8){ for(const sd of [-1,1]) part(hg,B(w-0.6,0.7,0.1),0x3f6a8a,0,f,sd*2.53); } part(hg,B(w+0.4,0.6,5.4),0x8a8a84,0,hh+0.3,0); addAt(hg,hx,hz,gy(hx,hz)-0.4,ry); LMB.push({x:hx,z:hz,y:gy(hx,hz),w,d:5,h:hh,rot:ry}); return hg; } // 斜面に建つ温泉ホテル（海側に窓の帯）
+
+function lmFukuroi(s){ // 袋井宿：東海道どまん中茶屋（格子と縁台、赤い野点傘）、旧東海道の松並木と道標
+  const [cx,cz]=nearClear(s,9,40); KEEPCLEAR.push([cx,cz,11]); const sp={lx:cx,lz:cz,name:s.name,emo:s.emo}; const rot=0.2, p=at(sp,rot);
+  const g=grp(); plaza(g,18,14,0xd8cdb8); part(g,B(11,3.4,7),0xf2ead8,0,0.6+1.7,-1); part(g,B(11.2,1,7.2),0x5a3e2a,0,0.6+0.5,-1); hipRoof(g,12.8,8.8,3,0x4a4f55,0,0.6+3.4+1.5,-1);
+  for(let i=0;i<10;i++) part(g,B(0.16,2.4,0.1),0x6a4a2e,-4.5+i,0.6+2.2,2.56); for(let i=0;i<3;i++) part(g,B(1.6,1,0.06),0x26365e,-2+i*2,0.6+3,2.62);
+  for(const sx of [-3,3]){ part(g,B(3,0.6,1.2),0x5a3a24,sx,0.6+0.3,4.6); part(g,B(3,0.08,1.2),0xc8302a,sx,0.6+0.64,4.6); }
+  part(g,new THREE.CylinderGeometry(0.08,0.08,4,5),0x5a3a24,0,0.6+2,5.2); part(g,new THREE.ConeGeometry(2.6,1,14,1,true),0xd23a2e,0,0.6+4.2,5.2,0,{side:THREE.DoubleSide});
+  const t=textTex('東海道どまん中 袋井宿',{fs:56,color:'#fff',bg:'#7a2e22'}); const pl=new THREE.Mesh(new THREE.PlaneGeometry(8,8/t.userData.aspect),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide})); pl.position.set(0,0.6+4,2.7); g.add(pl);
+  part(g,B(0.9,4.2,0.9),0x9a958c,-7,0.6+2.1,5); { const tt=textTex('東海道',{fs:48,color:'#222',bg:'#c8c2b6'}); const m=new THREE.Mesh(new THREE.PlaneGeometry(0.8,0.8/tt.userData.aspect*3).rotateZ(Math.PI/2),new THREE.MeshBasicMaterial({map:tt})); m.position.set(-7,0.6+2.6,5.46); g.add(m); }
+  place(g,sp,rot); sigA(sp,12,8,7,rot,0,-1);
+  for(const [x,z] of roadside(cx,cz,14,50,8,12)) oldPine(x,z,5+hsh(x)*2,hsh(z)*6);
+  monAt(s,p(9,8)); }
+function lmKoyama(s){ // 小山城：小高い丘の上に、犬山城をまねた三層の天守（下は黒い下見板、最上階に回り縁と高欄）、桜
+  const [cx,cz]=nearClear(s,11,45); KEEPCLEAR.push([cx,cz,15]); const sp={lx:cx,lz:cz,name:s.name,emo:s.emo}; const rot=0.4, p=at(sp,rot);
+  const g=grp(); const RF=0x3d4247, DK=0x2b2420;
+  part(g,new THREE.CylinderGeometry(8.5,11.5,4.5,18),0x6e9a48,0,2.25,0,0,{flatShading:true}); ishigaki(g,9.5,8.5,8,7.2,3,0,0); const t=grp(); t.position.set(0,4.5+3,0); g.add(t);
+  texBox(t,8,3.2,7,castleWallTex(),3.6,3.2,0xffffff,0,0,0); croof(t,10.2,9.2,1.6,RF,0,3.2,0,0,0.14); hafu(t,4,1.6,0xf6f3ea,0,3.4,4.3,0); hafu(t,4,1.6,0xf6f3ea,0,3.4,-4.3,Math.PI);
+  texBox(t,6,2.6,5.2,castleWallTex(),2.8,2.6,0xffffff,0,4.8,0); croof(t,8,7.2,1.4,RF,0,7.4,0,0,0.14); hafu(t,3.2,1.4,0xf6f3ea,4.1,7.6,0,Math.PI/2); hafu(t,3.2,1.4,0xf6f3ea,-4.1,7.6,0,-Math.PI/2);
+  part(t,B(4.6,2.4,4),0xf3efe6,0,8.8+1.2,0); for(const sd of [-1,1]){ part(t,B(4.62,0.9,0.05),DK,0,9.4,sd*2.02); part(t,B(0.05,0.9,4.02),DK,sd*2.31,9.4,0); }
+  part(t,B(6.4,0.25,5.8),DK,0,8.95,0); for(const [w,d,x,z] of [[6.4,0.12,0,2.85],[6.4,0.12,0,-2.85],[0.12,5.8,3.15,0],[0.12,5.8,-3.15,0]]){ part(t,B(w,0.12,d),0x8a2a22,x,9.75,z); }
+  for(let i=0;i<8;i++){ for(const sd of [-1,1]){ part(t,B(0.1,0.8,0.1),DK,-2.8+i*0.8,9.35,sd*2.85); } } for(let i=0;i<7;i++){ for(const sd of [-1,1]) part(t,B(0.1,0.8,0.1),DK,sd*3.15,9.35,-2.4+i*0.8); }
+  croof(t,7,6.2,2,RF,0,11.2,0,0,0.16); part(t,B(0.4,0.8,0.3),0xc8a040,2.6,13.6,0); part(t,B(0.4,0.8,0.3),0xc8a040,-2.6,13.6,0);
+  for(let i=0;i<4;i++) part(g,B(3,0.4,1.6),0xb9b2a4,0,0.5+i*1.1,10.5-i*1.4);
+  place(g,sp,rot); solid(sp,22,22,4.5,rot); solid(sp,9,8,4.5+3+14,rot);
+  for(let i=0;i<10;i++){ const a=i/10*6.283+0.3; const [x,z]=p(Math.cos(a)*13.5,Math.sin(a)*13.5); if(Math.abs(Math.cos(a))<0.3&&Math.sin(a)>0) continue; sakuraTree(x,z,0.85); }
+  monAt(s,p(12,14)); }
+function lmKokubunji(s){ // 遠江国分寺跡：広い芝生に、金堂・講堂・七重塔の基壇と礎石が本来の配置で並ぶ
+  const [cx,cz]=nearClear(s,12,40); KEEPCLEAR.push([cx,cz,26]); const sp={lx:cx,lz:cz,name:s.name,emo:s.emo}; const rot=0.05, p=at(sp,rot); const y0=gy(cx,cz);
+  for(let a=-21;a<=21;a+=3) for(let b=-18;b<=18;b+=3){ if(Math.hypot(a/22,b/19)>1) continue; const [x,z]=p(a,b); if(!offRoad(x,z,1.2)) continue; const t=new THREE.Mesh(B(3.1,0.3,3.1),M((a+b)%2?0x8cc05c:0x86ba56)); t.position.set(x,gy(x,z)+0.05,z); t.rotation.y=rot; scene.add(t); }
+  const base=(dx,dz,w,d,h,nx,nz,sp2,big)=>{ const [x,z]=p(dx,dz); if(!offRoad(x,z,Math.max(w,d)*0.5)) return; const g=grp(); part(g,B(w,h,d),0xb7a78c,0,h/2,0); part(g,B(w+0.6,0.3,d+0.6),0xa89a80,0,0.15,0); for(let i=0;i<nx;i++) for(let k=0;k<nz;k++){ const sx=(i-(nx-1)/2)*sp2, sz=(k-(nz-1)/2)*sp2; part(g,new THREE.CylinderGeometry(0.62,0.75,0.45,8),0xc6c0b4,sx,h+0.22,sz,0,{flatShading:true}); }
+    if(big) part(g,new THREE.CylinderGeometry(1.3,1.5,0.7,10),0xc6c0b4,0,h+0.35,0,0,{flatShading:true}); addAt(g,x,z,gy(x,z),rot); LMB.push({x,z,y:gy(x,z),w,d,h:h+0.5,rot}); };
+  base(0,0,14,9,1.1,7,4,2,false);     // 金堂跡
+  base(0,-13,13,7,0.9,6,3,2,false);   // 講堂跡
+  base(-15,6,8,8,1.3,4,4,2,true);     // 七重塔跡（真ん中に大きな心礎）
+  base(0,12,6,4,0.7,3,2,2,false);     // 中門跡
+  { const [x,z]=p(0,19); if(offRoad(x,z,4)){ const g=grp(); for(const sd of [-1,1]) part(g,B(0.6,3.6,0.6),0xc8402e,sd*2.6,1.8,0); part(g,B(7,0.5,0.8),0x4a4f55,0,3.8,0); part(g,B(6.4,0.3,0.5),0xc8402e,0,3.2,0); addAt(g,x,z,null,rot); } }
+  { const [x,z]=p(-14,-12); if(offRoad(x,z,3)){ const g=grp(); part(g,B(3.2,1.6,0.4),0x8a8478,0,0.8,0); addAt(g,x,z,null,rot+0.3); } }
+  for(const [a,b] of [[18,-14],[19,8],[-20,-4],[14,15],[-8,-17],[8,-18]]){ const [x,z]=p(a,b); if(offRoad(x,z,2.6)) (a>0?sakuraTree(x,z,0.9):cedar(x,z,11)); }
+  monAt(s,p(10,19)); }
+function lmOguni(s){ // 小國神社：杉の巨木が並ぶ長い参道、白木の大鳥居、檜皮葺の社殿、宮川の朱の橋と紅葉
   const g=grp(); plaza(g,30,40,0xd8cdb8); shaden(g,14,9,5,0xb08a5e,0x5e4636,0,0.6,-8,0,true); shaden(g,10,6,4,0xb08a5e,0x5e4636,0,0.6,6,0,false); part(g,B(16,0.6,11),0xb9b2a4,0,0.6,-8);
+  part(g,B(4,0.66,30),0xe6dcc6,0,0.33,14); for(let i=0;i<6;i++) for(const sd of [-1,1]) part(g,B(0.9,1.6,0.9),0xa8a090,sd*3.2,0.6+0.8,16+i*3.6);
   place(g,s,0.4); const p=at(s,0.4); { const tg=torii(p(0,26)[0],p(0,26)[1],1.6,null,0.4); tg.traverse(o=>{ if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===0xd23a2e){ o.material=o.material.clone(); o.material.color.setHex(0x9a7a56); } }); }
-  { const br=grp(); part(br,B(3,0.5,10),0xd0482c,0,1.4,0); for(const sd of [-1,1]) part(br,B(0.25,1,10),0xd0482c,sd*1.4,2,0); const [bx,bz]=p(14,18); addAt(br,bx,bz,null,0.4+Math.PI/2); } for(let i=0;i<22;i++){ const a=i/22*6.28; const r=24+(i%3)*5; const [x,z]=p(Math.cos(a)*r,Math.sin(a)*r*1.2); if(Math.abs(Math.cos(a))<0.25&&Math.sin(a)>0) continue; cedar(x,z,13+(i%4)*2); } sigA(s,14,9,12,0.4,0,-8); monAt(s,p(10,30)); }
-function lmOmaezaki(s){ lighthouse(s,1.05); const p=at(s,0); for(let i=0;i<5;i++) pineTree(...p(-12+i*5,10+(i%2)*3),6); monAt(s,p(14,-12)); }
-function lmTeaHill(s,museum){ // 茶畑の中の茶工場（と牧之原は茶の都ミュージアム）
+  { const br=grp(); const L=11; for(let i=0;i<10;i++){ const t=i/9-0.5; part(br,B(3,0.45,L/10+0.05),0xd0482c,0,1.4+(0.25-t*t)*2.4,t*L); } for(const sd of [-1,1]) for(let i=0;i<10;i++){ const t=i/9-0.5; part(br,B(0.22,0.9,L/10+0.05),0xd0482c,sd*1.4,2+(0.25-t*t)*2.4,t*L); } for(const sd of [-1,1]) for(const e of [-1,1]) part(br,new THREE.CylinderGeometry(0.2,0.2,1.6,8),0xd0482c,sd*1.4,2,e*L/2); const [bx,bz]=p(14,18); addAt(br,bx,bz,null,0.4+Math.PI/2); }
+  for(let i=0;i<7;i++) for(const sd of [-1,1]){ const [x,z]=p(sd*(6.5+hsh(i+sd)*1.2),22-i*3.8); cedar(x,z,17+hsh(i*2+sd)*5); }
+  for(let i=0;i<14;i++){ const a=i/14*6.283; const r=19+(i%3)*4; const [x,z]=p(Math.cos(a)*r,-8+Math.sin(a)*r*0.9); if(Math.sin(a)>0.2) continue; cedar(x,z,15+(i%4)*2); }
+  for(let i=0;i<12;i++){ const [x,z]=p(8+hsh(i)*14,10+hsh(i+5)*16); momiji(x,z,0.9+hsh(i+2)*0.3); }
+  sigA(s,14,9,12,0.4,0,-8); monAt(s,p(-10,30)); }
+function lmOmaezaki(s){ // 御前埼灯台：太い白いレンガの塔、張り出した回廊、黒い灯室。海沿いに風車、遠州灘の白波
+  const r=seaRot(s), p=at(s,r); const g=grp();
+  part(g,new THREE.CylinderGeometry(6,6.4,1.6,28),0xd8d2c4,0,0.8,0); part(g,new THREE.CylinderGeometry(3.7,4.8,18,28),0xfbfaf6,0,10.6,0);
+  for(let i=0;i<3;i++) part(g,B(0.8,1.3,0.25),0x3a4550,0,5+i*4.6,4.6-i*0.38);
+  part(g,new THREE.CylinderGeometry(5.2,3.8,1.4,28),0xfbfaf6,0,20.3,0); const rl=new THREE.CylinderGeometry(5.1,5.1,1.2,28,1,true); part(g,rl,0x2f343a,0,21.6,0,0,{side:THREE.DoubleSide,transparent:true,opacity:0.6});
+  part(g,new THREE.CylinderGeometry(2.6,2.6,0.6,20),0x2f343a,0,21.3,0); part(g,new THREE.CylinderGeometry(2.4,2.4,3.4,16),0xfff2a8,0,23.3,0,0,{emissive:0x886600,transparent:true,opacity:0.85}); for(let i=0;i<10;i++){ const a=i/10*6.283; part(g,B(0.14,3.4,0.14),0x23272b,Math.cos(a)*2.4,23.3,Math.sin(a)*2.4); }
+  part(g,new THREE.SphereGeometry(2.7,18,8,0,Math.PI*2,0,Math.PI/2),0x23272b,0,25,0); part(g,new THREE.SphereGeometry(0.5,8,6),0x23272b,0,27.8,0); part(g,new THREE.CylinderGeometry(0.08,0.08,2.4,5),0x23272b,0,28.6,0);
+  hall(g,7,5,3.4,0xfbfaf6,0x5a6a6e,-8,0,0); place(g,s,r); solid(s,10,10,28,r);
+  for(let i=0;i<5;i++) pineTree(...p(-14+i*5,-10-(i%2)*3),6);
+  POSTFIT.push(()=>{ let n=0; for(let i=-6;i<=6&&n<6;i++){ const [x,z]=p(i*13,-24-Math.abs(i)*2); if(G.terrainH(x,z)>1&&offRoad(x,z,4)){ turbine(x,z,26,r); n++; } } shoreFoam(s.lx,s.lz,r,4,9); });
+  monAt(s,p(14,-12)); }
+function lmTeaHill(s,museum){ // 茶畑の中の茶工場。牧之原は「ふじのくに茶の都ミュージアム」（低く長い建物と大きな庇、茶室と庭）と、茶畑をまたぐ乗用の摘採機
   const g=grp(); plaza(g,30,22,0xc9c0ae); hall(g,16,10,6,0xd8d4cc,0x6a7068,-4,0.6,0); part(g,new THREE.CylinderGeometry(0.6,0.6,10,8),0x9a9a96,6,5,-3);
-  if(museum){ part(g,B(18,7,12),0xf0ece2,8,3.5+0.6,6); part(g,B(19,0.6,13),0x6a5a48,8,7.4+0.6,6); part(g,B(8,5,0.2),0x9fc3dc,8,3.2,12.1,0,{transparent:true,opacity:0.8}); }
-  place(g,s,0.5); sigA(s,16,10,9,0.5,-4,0); monAt(s,at(s,0.5)(-4,-16)); }
+  if(museum){ const mx=10, mz=8; part(g,B(22,6,10),0xf0ece2,mx,0.6+3,mz); part(g,B(26,0.5,14),0x5a4a3a,mx,0.6+6.3,mz); for(let i=0;i<10;i++) part(g,B(0.25,5.6,0.25),0x8a6a4a,mx-10+i*2.2,0.6+3,mz+6.6); part(g,B(20,4.6,0.15),0x9fc3dc,mx,0.6+2.6,mz+5.06,0,{transparent:true,opacity:0.8});
+    const ch=grp(); part(ch,B(5,2.6,4),0xe8dcc0,0,1.3,0); croof(ch,6.6,5.6,1.6,0x4a4f55,0,2.6,0,0,0.12); ch.position.set(-12,0.6,10); g.add(ch); waterPatch(...at(s,0.5)(-4,12),3.2,(s.ly||G.terrainH(s.lx,s.lz))+0.5,0x4f8fa8);
+    for(let i=0;i<5;i++) part(g,B(8,1.1,1.3),0x3f7a2e,-10,1.15,-6-i*2.4,0,{flatShading:true});
+    const tm=grp(); part(tm,B(1.6,2.4,3),0xe8c830,0,2.4,0); for(const sd of [-1,1]){ part(tm,B(0.5,1.8,2.6),0x2b2f33,sd*1.4,0.9,0); } part(tm,B(1.2,1,1.4),0x9fc3dc,0,4.1,-0.4,0,{transparent:true,opacity:0.8}); part(tm,B(3.4,0.3,3.2),0xe8c830,0,3.7,0); tm.position.set(-10,0.6,-8.4); tm.rotation.y=Math.PI/2; g.add(tm); }
+  place(g,s,0.5); sigA(s,16,10,9,0.5,-4,0); if(museum) sigA(s,22,10,7,0.5,10,8); monAt(s,at(s,0.5)(-4,-16)); }
 
 // ---- 中部 ----
-function lmNihondaira(s){ // 日本平夢テラス：八角形の木の展望施設（杉の格子）と回廊
+function lmNihondaira(s){ // 日本平夢テラス：八角形の木の展望施設（杉の格子）と回廊。丘の上には家を建てない
+  KEEPCLEAR.push([s.lx,s.lz,24]);
   const g=grp(); part(g,new THREE.CylinderGeometry(15,15,0.8,8),0xb9a88c,0,0.4,0); const lou=new THREE.Mesh(new THREE.CylinderGeometry(7,7.8,8,8,1,true),new THREE.MeshLambertMaterial({color:0xa9794c,map:louverTex(),side:THREE.DoubleSide})); lou.position.y=4.8; g.add(lou);
   part(g,new THREE.CylinderGeometry(6.4,6.4,8,8),0xcfe2ee,0,4.8,0,0,{transparent:true,opacity:0.55}); for(let k=0;k<3;k++){ part(g,new THREE.CylinderGeometry(8.6-k*1.4,8.6-k*1.4,0.6,8),0xe8e2d4,0,8.9+k*3.2,0); if(k<2){ const l2=new THREE.Mesh(new THREE.CylinderGeometry(6.2-k*1.4,6.6-k*1.4,2.6,8,1,true),lou.material); l2.position.y=10.5+k*3.2; g.add(l2); } }
   const ring=new THREE.TorusGeometry(13,0.5,6,8); ring.rotateX(Math.PI/2); part(g,ring,0xa9794c,0,3,0); for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; part(g,B(0.4,3,0.4),0x8a5a34,Math.cos(a)*13,1.5,Math.sin(a)*13); }
-  place(g,s,0.39); sigA(s,16,16,16,0); const p=at(s,0); monAt(s,p(0,22)); }
+  place(g,s,0.39); sigA(s,16,16,16,0); const p=at(s,0); monAt(s,p(0,22)); POSTFIT.push(()=>kunozan(s)); }
 function louverTex(){ if(texCache.louver) return texCache.louver; const c=document.createElement('canvas'); c.width=64; c.height=16; const x=c.getContext('2d'); x.fillStyle='#e8d8b8'; x.fillRect(0,0,64,16); x.fillStyle='#9a6a3e'; for(let i=0;i<64;i+=6) x.fillRect(i,0,3,16); const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(6,1); texCache.louver=t; return t; }
-function lmShimizuPort(s){ // エスパルスドリームプラザ：港の大観覧車と商業施設
-  const g=grp(); plaza(g,46,30,0xd8d0c0); part(g,B(34,8,14),0xf0e6d6,-4,4.6,-4); part(g,B(35,0.6,15),0x2e6aa8,-4,8.9,-4); ferris(g,11,14,8,0xf4f4f0); place(g,s,0.6); sigA(s,34,14,9,0.6,-4,-4); monAt(s,at(s,0.6)(-20,14)); }
-function lmMiho(s){ // 三保の松原：浜に沿った松林と羽衣の松、富士山に向かう浜
-  const p=at(s,-0.5); for(let i=0;i<46;i++){ const u=(i%23)*4.2-46, v=(i<23?0:7)+Math.sin(i)*2; pineTree(...p(u,v),6+(i%4),(i%5-2)*0.08); }
-  const g=grp(); part(g,new THREE.CylinderGeometry(0.7,1.1,9,8),0x6e4a2e,0,4.5,0); for(let k=0;k<4;k++){ const lay=part(g,new THREE.CylinderGeometry(4.2-k*0.6,4.6-k*0.6,1.1,10),0x355f2c,1.8-k*0.4,7.5+k*1.1,0,0,{flatShading:true}); } part(g,B(9,0.6,0.4),0xc8402e,0,0.6,4); const [x,z]=p(0,-12); addAt(g,x,z,null,0.2); sigA({lx:x,lz:z,ly:gy(x,z)},4,4,12,0); monAt(s,p(10,-18)); }
-function lmYui(s){ // 由比：桜えびの天日干し（河原一面のピンク）と由比港
-  const g=grp(); for(let i=0;i<5;i++) for(let j=0;j<3;j++) part(g,B(7,0.3,4),0xf2a0a8,(i-2)*8,0.35,(j-1)*5.5); part(g,B(44,0.25,20),0xbdb6a8,0,0.12,0);
-  hall(g,10,6,3.5,0xd8d4cc,0x3a6a9a,0,0,-14); const c=findClear(s,24); place(g,c,0.6); sigA(c,10,6,6,0.6,0,-14); monAt(s,at(c,0.6)(0,14)); }
-function lmYaizu(s){ // 焼津：漁港の大きなかつお一本釣り漁船と魚市場
-  const g=grp(); part(g,B(30,6,12),0xe8e4da,0,3,-8); part(g,B(31,0.6,13),0x2e5a8a,0,6.3,-8); place(g,s,0.4); sigA(s,30,12,7,0.4,0,-8);
-  let bx=s.lx,bz=s.lz; for(let r=12;r<150;r+=6){ let f=false; for(let a=0;a<12;a++){ const x=s.lx+Math.cos(a)*r, z=s.lz+Math.sin(a)*r; if(G.terrainH(x,z)<-1.5){ bx=x; bz=z; f=true; break; } } if(f) break; }
-  for(let k=0;k<2;k++){ const b=grp(); part(b,B(5,3,22),0xf4f4f0,0,1,0); part(b,B(5.2,0.6,22.2),0x2e5f9a,0,2.6,0); part(b,B(4,3,6),0xffffff,0,4.4,-5); part(b,new THREE.CylinderGeometry(0.2,0.2,9,6),0xdddddd,0,7,2); for(let q=-3;q<=3;q++){ const r=part(b,B(0.12,6,0.12),0xc8a060,2.6,4,q*2.6); r.rotation.z=-0.9; } addAt(b,bx+k*8,bz+k*4,0.3,0.4); }
-  monAt(s,at(s,0.4)(0,10)); }
-function lmSumata(s){ // 寸又峡：エメラルドの湖にかかる細い夢の吊橋
-  const p=at(s,0.8); const y0=gy(s.lx,s.lz); waterPatch(s.lx,s.lz,26,y0+0.6,0x2fb7a8,[1.6,0.7]); const g=grp(); const L=46; part(g,B(0.9,0.15,L),0x9a7a54,0,2.2,0); for(const sd of [-1,1]){ part(g,B(0.08,0.08,L),0xaaaaaa,sd*0.5,3.2,0); } for(let z=-L/2;z<=L/2;z+=1.8) part(g,B(0.9,0.06,0.18),0x6e4a2e,0,2.25,z);
-  for(const e of [-1,1]){ part(g,B(1.6,6,1.6),0x7a7a74,0,1,e*L/2); } addAt(g,s.lx,s.lz,y0+0.6,0.8); for(let i=0;i<20;i++){ const a=i/20*6.28; cedar(...p(Math.cos(a)*34,Math.sin(a)*20),12+(i%3)*3); } monAt(s,p(0,30)); }
-function lmRengeji(s){ // 蓮華寺池公園：池と藤棚、木の橋
-  const y0=gy(s.lx,s.lz); waterPatch(s.lx,s.lz,18,y0+0.3,0x5a9ab8,[1.4,0.9]); const g=grp(); part(g,B(2,0.4,26),0x9a7a54,0,0.9,0); for(let i=0;i<4;i++){ part(g,B(10,0.4,6),0xa58fd8,-20,4.2,(i-1.5)*6.5); for(const sx of [-4,4]) part(g,B(0.4,4,0.4),0x6e4a2e,-20+sx,2,(i-1.5)*6.5); }
-  addAt(g,s.lx,s.lz,y0,0.2); const p=at(s,0.2); for(let i=0;i<8;i++) sakuraTree(...p(22+(i%2)*4,-14+i*4),0.9); monAt(s,p(-24,20)); }
+function beachStrip(s,r,half,depth,col){ // 名所の海側の海岸線に沿って、白っぽい砂浜を敷く
+  for(let a=-half;a<=half;a+=3){ const ox=Math.cos(r)*a, oz=-Math.sin(r)*a; for(let d=-20;d<90;d+=1.5){ const x=s.lx+ox+Math.sin(r)*d, z=s.lz+oz+Math.cos(r)*d; if(G.terrainH(x,z)<0.4){ for(let e=1;e<=depth;e++){ const xx=x-Math.sin(r)*e*2.2, zz=z-Math.cos(r)*e*2.2; const h=G.terrainH(xx,zz); if(h<-0.3||h>3||!offRoad(xx,zz,1.6)) continue; const b=new THREE.Mesh(B(3.4,0.2,2.6),M(col||0xf4ecd4)); b.position.set(xx,Math.max(0,h)+0.1,zz); b.rotation.y=r; scene.add(b); } break; } } } }
+function cruiseShip(x,z,ry){ // 大型クルーズ船：白い船体と何層ものデッキ、青い窓の帯、赤と青の煙突
+  const g=grp(); part(g,B(10,4.4,46),0xf8f8f6,0,2.2,0); part(g,B(10.05,1.2,46.05),0x1f3a6a,0,0.6,0); const bw=new THREE.ConeGeometry(5,8,4); bw.rotateX(Math.PI/2); bw.rotateZ(Math.PI/4); bw.scale(1,0.62,1); part(g,bw,0xf8f8f6,0,2.6,26.8);
+  [[9.4,38,0],[9,34,-1],[8.4,30,-2],[7.6,24,-3],[6,16,-4]].forEach(([w,l,o],i)=>{ const y=4.4+i*2.1; part(g,B(w,2.1,l),0xffffff,0,y+1.05,o); for(const sd of [-1,1]) part(g,B(0.08,0.7,l-1),0x2a5aa0,sd*(w/2+0.02),y+1.2,o); });
+  part(g,new THREE.CylinderGeometry(1.4,1.7,4,12),0x2a4a9a,0,17.6,-10); part(g,new THREE.CylinderGeometry(1.45,1.45,1,12),0xd23a2e,0,19.2,-10); part(g,B(4,1,6),0x9fd0e6,0,15.2,6,0,{transparent:true,opacity:0.85});
+  return addAt(g,x,z,0,ry); }
+function gantry(x,z,ry,col){ // 港のコンテナ用ガントリークレーン（赤白の脚と、海へ突き出すブーム）
+  const g=grp(); col=col||0xd23a2e; for(const [lx,lz] of [[-4,-3],[4,-3],[-4,3],[4,3]]){ for(let i=0;i<4;i++) part(g,B(0.9,4.2,0.9),i%2?0xffffff:col,lx,2.1+i*4.2,lz); }
+  part(g,B(9.6,1.4,1.2),col,0,16.8,-3); part(g,B(9.6,1.4,1.2),col,0,16.8,3); part(g,B(2,1.6,40),col,0,18.4,8); part(g,B(3,2.4,3),0xf2f2ee,0,16.6,10); for(const sd of [-1,1]) segBox(g,[sd*0.8,25,0],[sd*0.8,19.2,26],0.12,0x333333); part(g,B(1.6,7,1.6),col,0,22,-1); segBox(g,[0,25,-1],[0,19.2,-14],0.12,0x333333); part(g,B(2,1.4,8),col,0,18.4,-16);
+  return addAt(g,x,z,null,ry); }
+
+function lmShimizuPort(s){ // 清水港：エスパルスドリームプラザの観覧車、岸壁に着いた大型クルーズ船、赤白のガントリークレーンとコンテナ
+  const g=grp(); plaza(g,46,30,0xd8d0c0); part(g,B(34,8,14),0xf0e6d6,-4,4.6,-4); part(g,B(35,0.6,15),0x2e6aa8,-4,8.9,-4); for(let i=0;i<8;i++) part(g,B(3,4,0.1),0x9fc3dc,-18+i*4,4,3.06,0,{transparent:true,opacity:0.8}); ferris(g,11,14,8,0xf4f4f0); place(g,s,0.6); sigA(s,34,14,9,0.6,-4,-4); monAt(s,at(s,0.6)(-20,14));
+  POSTFIT.push(()=>{ let sp=null, dir=0; if(G.terrainH(s.lx,s.lz)<-1){ let L=null; for(let r=4;r<=200&&!L;r+=4) for(let a=0;a<32;a++){ const x=s.lx+Math.sin(a/32*6.283)*r, z=s.lz+Math.cos(a/32*6.283)*r; if(G.terrainH(x,z)>0.5){ L=[x,z,a/32*6.283]; break; } } if(!L) return; dir=L[2]+Math.PI; let x=L[0], z=L[1]; for(let k=0;k<30&&G.terrainH(x,z)>-0.5;k++){ x+=Math.sin(dir)*1.5; z+=Math.cos(dir)*1.5; } sp=[x,z]; } else { sp=toSea(s.lx,s.lz,200); if(!sp) return; dir=Math.atan2(sp[0]-s.lx,sp[1]-s.lz); } /* 名所が海の上にあるときは、いちばん近い陸の岸壁から沖へ */ const tx=Math.cos(dir), tz=-Math.sin(dir), nx=Math.sin(dir), nz=Math.cos(dir);
+    let shipDone=false; for(const lat of [-20,-40,0,20,-60,40]){ if(shipDone) break; for(let o=7;o<=50;o+=3){ const cx=sp[0]+nx*o+tx*lat, cz=sp[1]+nz*o+tz*lat; if(G.terrainH(cx+tx*25,cz+tz*25)<-1&&G.terrainH(cx-tx*25,cz-tz*25)<-1&&G.terrainH(cx,cz)<-1){ cruiseShip(cx,cz,dir+Math.PI/2); shipDone=true; break; } } }
+    let n=0; for(const off of [40,56,72,-40,-56]){ if(n>=3) break; let qx=sp[0]+tx*off, qz=sp[1]+tz*off; for(let k=0;k<20;k++){ if(G.terrainH(qx,qz)<0.4) break; qx+=nx*2; qz+=nz*2; } for(let k=0;k<20;k++){ if(G.terrainH(qx,qz)>0.5) break; qx-=nx*1.5; qz-=nz*1.5; } const lx=qx-nx*3, lz=qz-nz*3; if(G.terrainH(lx,lz)<0.5||!offRoad(lx,lz,6)) continue; gantry(lx,lz,dir,n%2?0x2f6fb0:0xd23a2e); n++;
+      for(let a=0;a<3;a++) for(let b=0;b<2;b++){ const bx=lx-nx*(12+a*3.2)+tx*(b*7-3.5), bz=lz-nz*(12+a*3.2)+tz*(b*7-3.5); if(!offRoad(bx,bz,3)) continue; for(let h=0;h<1+((a+b+n)%3);h++){ const c=new THREE.Mesh(B(2.6,2.6,6.2),M([0xd2672e,0x2e6aa8,0x3f8a4a,0xc8b030,0x9a3a3a][(a*2+b+h+n)%5])); c.position.set(bx,gy(bx,bz)+1.3+h*2.6,bz); c.rotation.y=dir+Math.PI/2; scene.add(c); } } } }); }
+function lmMiho(s){ // 三保の松原：海風で陸のほうへ傾いた黒松の林が浜に沿って続き、林の前は砂浜。浜に面した羽衣の松と、御穂神社へ続く松並木の木の道「神の道」
+  const t=seaRot(s), sx=Math.sin(t), sz=Math.cos(t), tx=sz, tz=-sx; const P=(u,d)=>[s.lx+tx*u+sx*d, s.lz+tz*u+sz*d]; const dir=t-Math.PI/2, ry=Math.atan2(sx,sz);
+  let dw=40; for(let d=0;d<=90;d++){ const [x,z]=P(0,d); if(G.terrainH(x,z)<0){ dw=d; break; } } // 波打ちぎわ
+  const front=dw-8, hx=0, hd=front+1; const jit=k=>((Math.sin(k*12.9898)*43758.5453)%1+1)%1;
+  for(let row=0;row<6;row++){ const d0=front-row*4.3; for(let u=-60;u<=60;u+=4.6){ const k=row*131+u; const uu=u+(jit(k)-0.5)*2.6, dd=d0+(jit(k+7)-0.5)*1.8; if(Math.abs(uu-hx)<6&&dd>front-4) continue; if(Math.abs(uu)<4.2&&dd<front-2) continue; // 羽衣の松と神の道のところはあける
+      const [x,z]=P(uu,dd); if(G.terrainH(x,z)<0.6) continue; { const [ax,az]=P(uu,dd+5); if(G.terrainH(ax,az)<-0.2) continue; } kuromatsu(x,z,6.2+jit(k+3)*2.6,0.14+(row<2?0.12:0.04)+jit(k+5)*0.06,dir+(jit(k+9)-0.5)*0.3,false); } }
+  { const [x,z]=P(hx,hd); const big=kuromatsu(x,z,10,0.2,dir,true); const f=grp(); for(let i=0;i<20;i++){ const a=i/20*Math.PI*2; part(f,B(0.18,1.1,0.18),0x7a5a3a,Math.cos(a)*5,0.55,Math.sin(a)*5); } const rl=part(f,new THREE.TorusGeometry(5,0.08,4,40),0x7a5a3a,0,1,0); rl.rotation.x=Math.PI/2; addAt(f,x,z); // 羽衣の松（柵で囲まれた大きな松）
+    sigA({lx:x,lz:z,ly:gy(x,z)},5,5,12,0); }
+  { const g=grp(); let last=null; for(let d=front-3;d>front-48;d-=2){ const [x,z]=P(0,d); if(!offRoad(x,z,2)) break; const y=gy(x,z)+0.5; part(g,B(2.6,0.25,2.05),0x9a7650,x,y,z,ry); for(const sd of [-1,1]) part(g,B(0.12,0.7,2.05),0x7a5a3a,x+tx*1.35*sd,y+0.45,z+tz*1.35*sd,ry); last=[x,z,d]; if(Math.round(d)%4===0) for(const sd of [-1,1]){ const [px,pz]=P(sd*3.6,d); if(G.terrainH(px,pz)>0.6) kuromatsu(px,pz,8+jit(d*3+sd)*2,0.06,dir+(sd>0?Math.PI:0)*0.1,false); } } scene.add(g); // 神の道（木の板の遊歩道）
+    if(last&&front-last[2]>16){ const [x,z]=P(0,last[2]-2.5); if(offRoad(x,z,3)) torii(x,z,0.6,null,t); } }
+  monAt(s,P(14,front-10)); }
+function lmYui(s){ // 由比：桜えびの天日干し（ピンクのむしろが並ぶ河原）、青い屋根の漁協、港の漁船
+  const tex=cvT('ebiTex',64,64,(x,w,h)=>{ x.fillStyle='#f6b7b2'; x.fillRect(0,0,w,h); for(let i=0;i<260;i++){ x.fillStyle=['#ef8f8f','#f2a0a0','#e67a7e','#fbd0c8'][i%4]; x.beginPath(); x.arc(Math.random()*w,Math.random()*h,1.2+Math.random()*1.3,0,6.283); x.fill(); } });
+  const g=grp(); part(g,B(48,0.25,24),0xbdb6a8,0,0.12,0);
+  for(let i=0;i<6;i++) for(let j=0;j<3;j++){ const x=(i-2.5)*7.4, z=(j-1)*6; const m=new THREE.Mesh(B(6.4,0.18,4.6),new THREE.MeshLambertMaterial({map:tex})); m.position.set(x,0.75,z); g.add(m); for(const [ox,oz] of [[-3,-2.1],[3,-2.1],[-3,2.1],[3,2.1]]) part(g,B(0.15,0.6,0.15),0x8a8a82,x+ox,0.35,z+oz); }
+  hall(g,12,6,3.8,0xe8e4dc,0x2f6fb0,0,0,-15); for(let i=0;i<4;i++) part(g,B(1.2,0.8,1.6),0x3f8fd0,-14+i*1.5,0.5,-11);
+  const c=findClear(s,26); place(g,c,0.6); sigA(c,12,6,6,0.6,0,-15);
+  POSTFIT.push(()=>{ const sp=toSea(c.lx,c.lz,120); if(!sp) return; const dir=Math.atan2(sp[0]-c.lx,sp[1]-c.lz); for(let i=0;i<4;i++){ const x=sp[0]+Math.cos(dir)*(i-1.5)*5+Math.sin(dir)*4, z=sp[1]-Math.sin(dir)*(i-1.5)*5+Math.cos(dir)*4; if(G.terrainH(x,z)<-0.8) fishBoat(x,z,dir+Math.PI/2+(hsh(i)-0.5)*0.4,1.1); } });
+  monAt(s,at(c,0.6)(0,15)); }
+function tunaBoat(x,z,ry){ const g=grp(); part(g,B(4.4,2.6,17),0xf6f6f2,0,1.3,0); const bw=new THREE.ConeGeometry(2.2,4.6,4); bw.rotateX(Math.PI/2); bw.rotateZ(Math.PI/4); bw.scale(1,0.62,1); part(g,bw,0xf6f6f2,0,1.6,10.6); part(g,B(4.46,0.5,17.05),0x2e5f9a,0,2.4,0); part(g,B(4.46,0.8,17.05),0x8a2a22,0,0.3,0);
+  part(g,B(3.4,3,4.6),0xffffff,0,4,-3.4); part(g,B(3.5,0.6,4.7),0x2e5f9a,0,5.7,-3.4); for(const sd of [-1,1]) part(g,B(0.06,0.8,4),0x2a3a4a,sd*1.72,4.6,-3.4); part(g,new THREE.CylinderGeometry(0.14,0.18,10,6),0xdddddd,0,7,1.6); part(g,B(2.6,0.12,0.12),0xdddddd,0,10.4,1.6); part(g,B(1.8,0.25,0.5),0x333333,0,6.4,-3.4).rotation.y=0.6; part(g,new THREE.CylinderGeometry(0.1,0.12,6,6),0xdddddd,0,6.5,-6.4);
+  for(let q=-3;q<=3;q++){ const rr=part(g,B(0.1,6,0.1),0xc8a060,2.4,4,q*2.2+2); rr.rotation.z=-0.9; } return addAt(g,x,z,0,ry); } // かつお一本釣り漁船（高いマストと竿）
+function lmYaizu(s){ // 焼津：焼津さかなセンター（長い市場の建物と大看板）、港に何隻も並ぶかつお・まぐろ漁船のマスト
+  const g=grp(); plaza(g,36,18,0xcfc8ba); part(g,B(30,6,11),0xeeeae0,0,0.6+3,-3); part(g,B(31,0.8,12),0x2e5a8a,0,0.6+6.4,-3); for(let i=0;i<12;i++) part(g,B(1.6,2.6,0.1),0x9fc3dc,-13+i*2.4,0.6+2.2,2.56,0,{transparent:true,opacity:0.8});
+  part(g,B(30.2,1,0.3),0xd23a2e,0,0.6+4.6,2.6); const t=textTex('焼津さかなセンター',{fs:56,color:'#fff',bg:'#1f4a7a'}); const pl=new THREE.Mesh(new THREE.PlaneGeometry(14,14/t.userData.aspect),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide})); pl.position.set(0,0.6+8.6,2.8); g.add(pl); for(const sx of [-6,6]) part(g,B(0.3,2,0.3),0x888888,sx,0.6+7.4,2.6);
+  for(let i=0;i<5;i++){ const cr=part(g,new THREE.CylinderGeometry(1,1,0.4,12),0x2a2a2a,-12+i*6,0.6+0.2,6.5); } place(g,s,0.4); sigA(s,30,11,8,0.4,0,-3); monAt(s,at(s,0.4)(-20,8));
+  POSTFIT.push(()=>{ const r=seaRot(s); const c=coastPt(s,r,160); if(!c) return; const nx=Math.sin(r), nz=Math.cos(r), tx=Math.cos(r), tz=-Math.sin(r); let n=0;
+    for(let lat=-30;lat<=30&&n<6;lat+=6){ for(let o=14;o<=50;o+=3){ const x=c.x+nx*o+tx*lat, z=c.z+nz*o+tz*lat; if(G.terrainH(x,z)<-2.5&&G.terrainH(x+nx*9,z+nz*9)<-2.5&&G.terrainH(x-nx*9,z-nz*9)<-2&&G.terrainH(x+tx*3,z+tz*3)<-2&&G.terrainH(x-tx*3,z-tz*3)<-2){ tunaBoat(x,z,r+Math.PI); n++; break; } } } }); }
+function lmSumata(s){ // 寸又峡：深い谷の底のエメラルドグリーンの湖と、水面近くまで垂れ下がる細い「夢の吊橋」
+  const a=s.sumAx!=null?s.sumAx:0.5, ax=Math.cos(a), az=Math.sin(a); const wy=(s.sumY!=null?s.sumY:gy(s.lx,s.lz)-6)-2.2; const P=(u,v)=>[s.lx+u*ax-v*az, s.lz+u*az+v*ax];
+  { const pos=[], idx=[]; let n=0; for(let u=-46;u<=46;u+=2){ const w=8+3*Math.cos(u/12)+0.5; const L=P(u,-w), R=P(u,w); pos.push(L[0],wy,L[1],R[0],wy,R[1]); if(n){ const b=n*2; idx.push(b-2,b,b-1,b-1,b,b+1); } n++; }
+    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setIndex(idx); geo.computeVertexNormals(); const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:0x3aa898,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2})); scene.add(m); } // 乳白がかったエメラルドの湖面
+  // 夢の吊橋：両岸の高い所から、湖面すれすれまでたわむ
+  const uB=6; let vL=-8, vR=8; while(vL>-30&&gy(...P(uB,vL))<wy+5) vL-=1; while(vR<30&&gy(...P(uB,vR))<wy+5) vR+=1;
+  const e0=P(uB,vL), e1=P(uB,vR), y0=gy(...e0)+0.3, y1=gy(...e1)+0.3; const N=28; const deck=[]; for(let i=0;i<=N;i++){ const t=i/N; const v=vL+(vR-vL)*t; const yl=y0+(y1-y0)*t; const sag=Math.min(yl-wy-1.6, (yl-wy)*0.9); const y=yl-sag*(1-Math.pow(2*t-1,2)); deck.push([...P(uB,v),y]); }
+  const g=grp(); for(let i=0;i<N;i++){ const p=deck[i], q=deck[i+1]; const m=segBox(g,[p[0],p[2],p[1]],[q[0],q[2],q[1]],0.14,0x8a6a48); m.scale.x=7; }
+  for(const sd of [-1,1]){ const ox=-az*0.45*sd, oz=ax*0.45*sd; for(let i=0;i<N;i++){ const p=deck[i], q=deck[i+1]; segBox(g,[p[0]+ox*0+ax*0.45*sd,p[2]+1.0,p[1]+az*0.45*sd],[q[0]+ax*0.45*sd,q[2]+1.0,q[1]+az*0.45*sd],0.06,0x9a9a96); if(i%3===0) segBox(g,[p[0]+ax*0.45*sd,p[2],p[1]+az*0.45*sd],[p[0]+ax*0.45*sd,p[2]+1.0,p[1]+az*0.45*sd],0.06,0x9a9a96); } }
+  for(const e of [e0,e1]){ for(const sd of [-1,1]) part(g,B(0.3,2.2,0.3),0x6e4a2e,e[0]+ax*0.6*sd,gy(...e)+1.1,e[1]+az*0.6*sd); } scene.add(g);
+  for(let i=0;i<34;i++){ const u=-40+(i%17)*5+Math.sin(i*3.1)*2, sd=i<17?-1:1; const w=8+3*Math.cos(u/12); const v=sd*(w+4+((i*7)%5)*2.2); const [x,z]=P(u,v); cedar(x,z,10+(i%4)*3); } // 谷の斜面の杉
+  monAt(s,P(-14,vR+6)); }
+function lmRengeji(s){ // 蓮華寺池公園：池のふちに長く続く藤棚（垂れ下がる薄紫の花房）、池をわたる朱の橋、桜
+  const y0=gy(s.lx,s.lz); waterPatch(s.lx,s.lz,18,y0+0.3,0x5a9ab8,[1.4,0.9]); const g=grp();
+  for(let i=0;i<9;i++){ const a=Math.PI*(1.12+i*0.095); const x=Math.cos(a)*27, z=Math.sin(a)*18.5; const ry=-a-Math.PI/2; const seg=grp(); seg.position.set(x,0,z); seg.rotation.y=ry; g.add(seg);
+    for(const [px,pz] of [[-2.6,-1.6],[2.6,-1.6],[-2.6,1.6],[2.6,1.6]]) part(seg,B(0.3,3.4,0.3),0x6e4a2e,px,1.7,pz); for(let k=-2;k<=2;k++) part(seg,B(6,0.15,0.15),0x6e4a2e,0,3.45,k*0.8); part(seg,B(6.2,0.5,4),0x6e9a44,0,3.8,0,0,{transparent:true,opacity:0.85}); for(let k=0;k<10;k++) part(seg,new THREE.SphereGeometry(0.75,6,4),k%2?0xb497e0:0xc8b0ee,(hsh(i*9+k)-0.5)*5.4,4.1,(hsh(i*9+k+3)-0.5)*3.4).scale.y=0.5; for(let k=0;k<8;k++){ const sd=k%2?1:-1; part(seg,new THREE.ConeGeometry(0.35,1.6,6).rotateX(Math.PI),0xa88ad8,(k>>1)*1.6-2.4,2.9,sd*2.05); }
+    for(let k=0;k<14;k++){ const fx=(hsh(i*20+k)-0.5)*5.6, fz=(hsh(i*20+k+7)-0.5)*3.4; part(seg,new THREE.ConeGeometry(0.32,1.3+hsh(k)*0.6,6).rotateX(Math.PI),k%3?0xb497e0:0x9a7ad0,fx,2.75,fz); }
+    part(seg,B(2.4,0.4,0.6),0x8a6a48,0,0.45,0); }
+  { const br=grp(); const L=14; for(let i=0;i<12;i++){ const t=i/11-0.5; part(br,B(2.2,0.35,L/12+0.05),0xc8402e,0,0.8+(0.25-t*t)*2,t*L); for(const sd of [-1,1]) part(br,B(0.15,0.7,L/12+0.05),0xc8402e,sd*1.05,1.3+(0.25-t*t)*2,t*L); } br.position.set(4,0,0); br.rotation.y=0.25; g.add(br); }
+  addAt(g,s.lx,s.lz,y0,0.2); const p=at(s,0.2); for(let i=0;i<8;i++) sakuraTree(...p(26+(i%2)*4,-12+i*3.6),0.9); monAt(s,p(-24,20)); }
 
 // ---- 東部・富士 ----
-function lmSengen(s){ // 富士山本宮浅間大社：朱色の楼門と二重の本殿、湧玉池
-  const g=grp(); const V=0xd0482c; plaza(g,40,46,0xe2d8c4); part(g,B(12,7,6),V,0,0.6+3.5,16); hipRoof(g,14,8,3,0x3a3f45,0,0.6+7+1.5,16); part(g,B(4,5,6.4),0x2a1e16,0,0.6+2.5,16);
-  shaden(g,14,10,6,V,0x6a4a3a,0,0.6,-6,0,false); part(g,B(8,4,6),V,0,0.6+0.8+6+5.1+0.5,-6); croof(g,11,9,3,0x6a4a3a,0,0.6+0.8+6+5.1+2.5,-6,0,0.18);
-  place(g,s,0); const p=at(s,0); waterPatch(...p(26,0),9,gy(...p(26,0))+0.4,0x4fb0d8); torii(...p(0,30),1.5,null,0); sigA(s,14,10,18,0,0,-6); sigA(s,12,6,11,0,0,16); monAt(s,p(-24,24)); }
-function lmFujiTop(s){ torii(s.lx,s.lz+8,0.7); shrine(s,0.6,0); const g=grp(); part(g,B(8,4,6),0xd8d8d0,0,2,0); part(g,new THREE.SphereGeometry(3,12,8,0,Math.PI*2,0,Math.PI/2),0xf4f4f0,0,4,0); const p=at(s,0); addAt(g,...p(-18,-10)); }
-function lmTagonoura(s){ // 田子の浦みなと公園：港の防波堤と展望台の丘
-  const g=grp(); part(g,new THREE.CylinderGeometry(6,14,7,8),0x86b05a,0,3.5,0); part(g,new THREE.CylinderGeometry(4,4,1,8),0xd8cdb8,0,7.5,0); for(let k=0;k<4;k++){ part(g,new THREE.CylinderGeometry(3.6-k*0.5,3.6-k*0.5,0.5,6),0xb89a72,0,8.6+k*1.8,0); for(let q=0;q<6;q++){ const a=q/6*Math.PI*2; part(g,B(0.25,1.8,0.25),0x8a6a48,Math.cos(a)*(3.2-k*0.5),9.5+k*1.8,Math.sin(a)*(3.2-k*0.5)); } } for(let i=0;i<10;i++) part(g,B(2,0.4,1),0xcfc6b8,0,0.6+i*0.7,8+i*0.6);
-  place(g,s,0); sigA(s,24,24,8,0); const p=at(s,0); monAt(s,p(-18,12)); }
+function lmSengen(s){ // 富士山本宮浅間大社：朱色の二階建ての楼門、拝殿、二階建ての浅間造の本殿、湧玉池の澄んだ湧き水
+  const g=grp(); const V=0xd0482c, HR=0x5a3a2a; plaza(g,42,50,0xe2d8c4);
+  // 楼門
+  part(g,B(12,6,6),V,0,0.6+3,17); part(g,B(4,5,6.4),0x2a1e16,0,0.6+2.5,17); croof(g,14,8,1.6,0x3a3f45,0,6.6,17,0,0.12); part(g,B(10,3.6,5),V,0,8.2+1.8,17); for(let i=-2;i<=2;i++) part(g,B(1.2,1.6,0.1),0xf2ece0,i*2,10,19.56); croof(g,15,9,3.2,0x3a3f45,0,11.8,17,0,0.18);
+  for(const sd of [-1,1]){ part(g,B(8,1.2,0.6),V,sd*10,1.2,17); }
+  // 拝殿
+  shaden(g,13,7,4.5,V,HR,0,0.6,4,0,false);
+  // 本殿（浅間造：大きな下の社殿の屋根の上に、もう一つ小さな社殿が載る）
+  shaden(g,15,11,6,V,HR,0,0.6,-9,0,false); part(g,B(7.5,5,6),V,0,0.6+0.8+6+4.6+2.5,-9); for(let i=-1;i<=1;i++) part(g,B(1.4,2.4,0.1),0xf2ece0,i*2.4,0.6+0.8+6+4.6+2.6,-5.94); croof(g,10,9,3,HR,0,0.6+0.8+6+4.6+5,-9,0,0.2);
+  for(const [x,z,w,d] of [[0,-2,18,0.5],[0,-16,18,0.5],[-9,-9,0.5,14],[9,-9,0.5,14]]) part(g,B(w,1.6,d),V,x,1.4,z); // 瑞垣
+  place(g,s,0); const p=at(s,0);
+  // 湧玉池：澄んだ水色の池、石の縁、流れ出す神田川
+  const [px,pz]=p(28,-2), py=gy(px,pz)+0.45; waterPatch(px,pz,10,py,0x6fd2d6,[1,1.25]); waterPatch(px,pz,5,py+0.02,0x3fb8c4); for(let i=0;i<22;i++){ const a=i/22*6.283; const rr=part(grp(),new THREE.IcosahedronGeometry(0.9+hsh(i)*0.6,0),0x8a8478,0,0,0,0,{flatShading:true}); addAt(rr.parent,px+Math.cos(a)*10.3,pz+Math.sin(a)*12.6,py-0.2); }
+  const sh=grp(); part(sh,B(3,2.4,3),V,0,1.2,0); croof(sh,4.2,4.2,1.2,HR,0,2.4,0,0,0.14); addAt(sh,...p(36,-12));
+  torii2(...p(0,34),1.6,V,0); sigA(s,15,11,20,0,0,-9); sigA(s,12,6,15,0,0,17);
+  for(const [x,z] of [[-18,10],[-18,-6],[16,22],[-16,26]]) sakuraTree(...p(x,z),1.1);
+  monAt(s,p(-24,30)); }
+function lmFujiTop(s){ // 富士山頂：火口を一周するお鉢めぐりの道、西南西の剣ヶ峰（測候所の建物と最高地点の標柱）、南の浅間大社奥宮、東の山小屋の並び
+  const F=G.FUJI, cx=F[0], cz=F[1];
+  const rim=t=>{ let b=null; for(let r=12;r<=36;r+=1){ const x=cx+Math.sin(t)*r, z=cz+Math.cos(t)*r, y=gy(x,z); if(!b||y>b[2]) b=[x,z,y,r]; } return b; };
+  const out=(p,t,d)=>[p[0]+Math.sin(t)*d, p[1]+Math.cos(t)*d];
+  { const g=grp(); const N=56, R=[]; for(let i=0;i<=N;i++){ const p=rim(i/N*Math.PI*2); R.push([p[0],p[2]+0.12,p[1]]); } for(let i=0;i<N;i++){ const m=segBox(g,R[i],R[i+1],0.12,0x9c7f62); m.scale.x=9; } scene.add(g); } // お鉢めぐりの道
+  { const t=-1.18, p=rim(t), q=out(p,t,3), y=gy(q[0],q[1]); const g=grp(); // 剣ヶ峰：もとの富士山測候所の四角いコンクリートの建物
+    part(g,B(10,4.4,5.5),0xc9c6bd,0,2.2,0); part(g,B(10.4,0.4,5.9),0x8f8c84,0,4.6,0); part(g,B(2.6,2.8,2.6),0xc9c6bd,-3,6,0); part(g,B(2.9,0.3,2.9),0x8f8c84,-3,7.5,0); part(g,new THREE.CylinderGeometry(0.08,0.08,4.5,5),0x666666,3,6.8,0);
+    for(let i=-2;i<=2;i++) part(g,B(1.1,1,0.1),0x4a5a66,i*1.9,3,2.8); addAt(g,q[0],q[1],y,t+Math.PI);
+    const m=out(p,t,-1), my=gy(m[0],m[1]); const mk=grp(); part(mk,B(1,3.4,1),0xa9a397,0,1.7,0); part(mk,B(2.6,0.6,2.6),0x8d877b,0,0.3,0);
+    const tx=textTex('日本最高峰 剣ヶ峰 3776m',{fs:56,color:'#fff',bg:'#3d3a34'}); const pl=new THREE.Mesh(new THREE.PlaneGeometry(1.4*tx.userData.aspect,1.4),new THREE.MeshBasicMaterial({map:tx,transparent:true,side:THREE.DoubleSide})); pl.position.set(0,4.4,0); mk.add(pl); addAt(mk,m[0],m[1],my,t+Math.PI); }
+  { const t=-0.2, p=rim(t), q=out(p,t,4), y=gy(q[0],q[1]); const g=grp(); // 浅間大社奥宮：石垣に囲まれた小さな社と、塗っていない鳥居
+    part(g,B(13,1.4,0.9),0x8b857a,0,0.7,-5); part(g,B(0.9,1.4,10),0x8b857a,-6.2,0.7,0); part(g,B(0.9,1.4,10),0x8b857a,6.2,0.7,0); part(g,B(4.6,1.4,0.9),0x8b857a,-4.2,0.7,5); part(g,B(4.6,1.4,0.9),0x8b857a,4.2,0.7,5);
+    shaden(g,6,4.5,3,0xd9cfbf,0x5b6168,0,0,-1,Math.PI,true); addAt(g,q[0],q[1],y,t+Math.PI);
+    const tq=out(p,t,-1.5); torii2(tq[0],tq[1],0.55,0x6b5a4a,t,gy(tq[0],tq[1])); }
+  { const t=2.1; const roofs=[0x3a6ea5,0xb5463a,0x3a6ea5,0x4f5560,0xb5463a]; for(let i=0;i<5;i++){ const tt=t-0.32+i*0.16, p=rim(tt), q=out(p,tt,5+(i%2)*2), y=gy(q[0],q[1]); const g=grp(); // 東の頂上（吉田口・須走口）に並ぶ石積みの山小屋
+      part(g,B(6,2.2,3.6),0x7d776c,0,1.1,0,0,{map:stoneTex()}); part(g,B(6.6,0.35,4.2),roofs[i],0,2.4,0); for(let k=-1;k<=1;k++) part(g,B(0.5,0.25,4.3),roofs[i],k*2,2.65,0); part(g,B(1,1.4,0.1),0x4b3a2c,1.4,0.9,1.82); addAt(g,q[0],q[1],y,tt+Math.PI); } }
+  monAt(s,(()=>{ const p=rim(0.75); return out(p,0.75,9); })()); }
+function lmTagonoura(s){ // 田子の浦みなと公園：芝の丘の上の富士山ドラゴンタワー（緑の龍が巻きつく展望塔）、港の漁船と灯台
+  const [cx,cz]=nearClear(s,10,45); KEEPCLEAR.push([cx,cz,13]); const sp={lx:cx,lz:cz,name:s.name,emo:s.emo}; const rot=0, p=at(sp,rot);
+  const g=grp(); part(g,new THREE.CylinderGeometry(6,11,4,16),0x86b05a,0,2,0,0,{flatShading:true}); part(g,new THREE.CylinderGeometry(6,6,0.4,16),0xd8cdb8,0,4.2,0);
+  part(g,new THREE.CylinderGeometry(1.1,1.4,18,10),0xf2f0ea,0,4.4+9,0); part(g,new THREE.CylinderGeometry(3.2,2.6,1.6,12),0xe8e6e0,0,4.4+18.8,0); part(g,new THREE.CylinderGeometry(3.4,3.4,0.3,12),0x8a8a86,0,4.4+19.75,0);
+  const pts=[]; for(let i=0;i<=60;i++){ const t=i/60; const a=t*Math.PI*5; pts.push(new THREE.Vector3(Math.cos(a)*2.2,4.6+t*15,Math.sin(a)*2.2)); } const tube=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),120,0.62,8,false); part(g,tube,0x2f8a4a,0,0,0,0,{flatShading:true});
+  for(let i=4;i<60;i+=4){ const v=pts[i]; part(g,new THREE.ConeGeometry(0.3,0.9,4),0xe0b030,v.x*1.25,v.y+0.5,v.z*1.25); }
+  { const v=pts[60]; const hd=grp(); hd.position.set(v.x,v.y,v.z); hd.rotation.y=-Math.PI*5%(Math.PI*2); part(hd,B(1.6,1.2,2.4),0x2f8a4a,0,0.3,0.6); part(hd,B(1.2,0.5,1.4),0x3a9a58,0,-0.1,1.7); for(const sd of [-1,1]){ part(hd,new THREE.ConeGeometry(0.18,1.4,5),0xe0b030,sd*0.5,1.4,0.2); part(hd,new THREE.SphereGeometry(0.18,6,4),0xffffff,sd*0.55,0.6,1.5); } g.add(hd); }
+  for(let i=0;i<8;i++) part(g,B(2,0.4,1),0xcfc6b8,0,0.6+i*0.5,11-i*0.8);
+  place(g,sp,rot); solid(sp,22,22,4.4,rot); solid(sp,4,4,24,rot); monAt(s,p(-12,10));
+  POSTFIT.push(()=>{ const r=seaRot(sp); const c=coastPt(sp,r,140); if(!c) return; const nx=Math.sin(r), nz=Math.cos(r), tx=Math.cos(r), tz=-Math.sin(r);
+    { const L=22; const bx=c.x+nx*L/2, bz=c.z+nz*L/2; const bw=new THREE.Mesh(B(3,1.6,L),M(0xc8c2b6)); bw.position.set(bx,0.5,bz); bw.rotation.y=r; scene.add(bw); const lh=grp(); part(lh,new THREE.CylinderGeometry(0.9,1.2,6,10),0xd23a2e,0,3,0); part(lh,new THREE.CylinderGeometry(0.8,0.8,1.2,10),0xfff2a8,0,6.6,0); addAt(lh,c.x+nx*(L-1),c.z+nz*(L-1),1.3); }
+    }); }
 function lmNumazu(s){ // 沼津港「びゅうお」：縦スリット窓の2本の塔、上をつなぐガラスの展望回廊（青い枠）、塔の間の巨大な水門扉
   const g=grp(); const slit=cvTex('slit',32,64,(x)=>{ x.fillStyle='#e6e6e0'; x.fillRect(0,0,32,64); x.fillStyle='#5a6a76'; x.fillRect(13,4,6,56); });
   for(const sx of [-9,9]){ tbox(g,5,30,6,slit,2.5,8,0xffffff,sx,0,0); part(g,B(5.8,1.2,6.8),0x8a96a0,sx,30.6,0); part(g,B(5.6,1,6.6),0x8a96a0,sx,0.5,0); }
   tbox(g,24,3.4,5.4,glassTex(),3,3.4,0xffffff,0,28,0); part(g,B(24.4,0.4,5.8),0x2e6aa8,0,27.9,0); part(g,B(24.4,0.4,5.8),0x2e6aa8,0,31.5,0);
   part(g,B(13,14,1.4),0x6f7a82,0,15,0); for(let k=0;k<6;k++) part(g,B(13.2,0.3,1.6),0x8a96a0,0,9+k*2.4,0); part(g,B(13,1,2),0x4a525a,0,8,0);
   place(g,s,0.3); sigA(s,24,6,32,0.3); const p=at(s,0.3); monAt(s,p(0,14)); }
-function lmMishima(s){ // 三嶋大社：大鳥居と総門、本殿、湧水の源兵衛川
-  const g=grp(); plaza(g,34,44,0xe2d8c4); shaden(g,13,9,5,0x8a6a48,0x3a3f45,0,0.6,-10,0,false); shaden(g,9,5,4,0x8a6a48,0x3a3f45,0,0.6,8,0,false); place(g,s,0.2); const p=at(s,0.2); torii(...p(0,26),1.7,null,0.2); for(let i=0;i<10;i++) cedar(...p((i%2?1:-1)*14,-16+i*4),11);
-  sigA(s,13,9,11,0.2,0,-10); monAt(s,p(-20,24)); }
+function lmMishima(s){ // 三嶋大社：大鳥居、神池をまたぐ太鼓橋、総門、神門、舞殿、本殿。境内の杉と金木犀
+  const rot=0.2, p=at(s,rot); const g=grp(); const WD=0x5a4030, RF=0x3a3f45; plaza(g,36,52,0xe2d8c4);
+  // 太鼓橋と神池
+  for(const sd of [-1,1]){ const w=new THREE.Mesh(new THREE.CircleGeometry(7,22).rotateX(-Math.PI/2),M(0x3f8fa8)); w.scale.set(1,1,0.75); w.position.set(sd*9,0.65,18); g.add(w); }
+  for(let i=0;i<14;i++){ const t=i/13, z=24-t*12, y=0.6+Math.sin(t*Math.PI)*2.6; part(g,B(3.6,0.5,1.0),0x9a948a,0,y,z); for(const sd of [-1,1]) part(g,B(0.25,0.9,1.0),0xc8402e,sd*1.8,y+0.6,z); }
+  // 総門
+  const gate=(z,w,h,big)=>{ for(const sd of [-1,1]){ part(g,B(1,h,1),WD,sd*w*0.35,0.6+h/2,z); part(g,B(w*0.25,h*0.9,1.6),WD,sd*w*0.42,0.6+h*0.45,z); } part(g,B(w,1.2,3),WD,0,0.6+h+0.6,z); croof(g,w+3,big?6:5,big?2.6:2,RF,0,0.6+h+1.2,z,0,0.16); };
+  gate(9,11,5.5,false); gate(1,13,6.5,true);
+  // 舞殿：壁のない舞台
+  part(g,B(9,1.2,9),WD,0,1.2,-7); for(const [x,z] of [[-4,-11],[4,-11],[-4,-3],[4,-3]]) part(g,B(0.6,5,0.6),WD,x,1.8+2.5,z); croof(g,12,12,2.6,RF,0,6.8,-7,0,0.18);
+  // 本殿・拝殿
+  shaden(g,14,9,6,WD,RF,0,0.6,-19,0,false); for(let i=-2;i<=2;i++) part(g,new THREE.CylinderGeometry(0.25,0.25,0.4,8),0xe8b84a,i*2.4,0.6+0.8+5.2,-14.4).rotation.x=Math.PI/2;
+  place(g,s,rot); torii(...p(0,32),1.8,null,rot); for(let i=0;i<10;i++) cedar(...p((i%2?1:-1)*16,-18+i*4),12);
+  const km=grp(); part(km,new THREE.CylinderGeometry(0.4,0.6,3,6),0x5a3a24,0,1.5,0); part(km,new THREE.IcosahedronGeometry(3.2,1),0x3f6a2e,0,4.6,0,0,{flatShading:true}); for(let i=0;i<14;i++){ const a=i*2.4, b=hsh(i)*1.2; part(km,new THREE.SphereGeometry(0.35,5,4),0xf0a030,Math.cos(a)*2.9,4.6+Math.sin(b)*2,Math.sin(a)*2.9); } addAt(km,...p(-11,-9));
+  sigA(s,14,9,12,rot,0,-19); monAt(s,p(-22,28)); }
 function lmKakita(s){ // 柿田川湧水：森の中に青く光る湧き間と木の展望デッキ（第二展望台は丸い石積みの井戸の中に青い水）
   const y0=gy(s.lx,s.lz); { const w=new THREE.Mesh(new THREE.CylinderGeometry(5,5,1.6,24,1,true),new THREE.MeshLambertMaterial({color:0x7a7468,side:THREE.DoubleSide})); w.position.set(s.lx-8,y0+0.5,s.lz+2); scene.add(w); waterPatch(s.lx-8,s.lz+2,4.9,y0+0.2,0x1fa8d8); } waterPatch(s.lx,s.lz,12,y0+0.3,0x58c6e0,[1.3,0.8]); waterPatch(s.lx+4,s.lz-2,3.2,y0+0.4,0x2aa6d4); const g=grp(); part(g,B(10,0.5,4),0x9a7a54,0,1.5,9); for(const sx of [-4,4]) part(g,B(0.4,1.5,0.4),0x6e4a2e,sx,0.75,10.5); part(g,B(10,0.8,0.15),0x6e4a2e,0,2.2,7.2);
   addAt(g,s.lx,s.lz,y0); const p=at(s,0); for(let i=0;i<14;i++){ const a=i/14*6.28; cedar(...p(Math.cos(a)*20,Math.sin(a)*15),10+(i%3)*2); } monAt(s,p(0,18)); }
-function lmGoryu(s){ // 五竜の滝：岩壁から5筋の滝、滝つぼ、赤い吊橋
-  const g=grp(); part(g,B(30,14,6),0x6a5e52,0,7,-6,0,{flatShading:true}); for(let i=0;i<5;i++){ part(g,B(1.6,12,0.3),0xeaf6fb,-11+i*5.5,7,-2.8,0,{transparent:true,opacity:0.85}); } part(g,new THREE.CircleGeometry(12,20).rotateX(-Math.PI/2),0x4fa6c8,0,0.4,2);
-  part(g,B(20,0.4,1.4),0xc8402e,0,4,8); for(const sx of [-10,10]) part(g,B(0.6,4,1.4),0xc8402e,sx,2,8); place(g,s,0.2); sigA(s,30,6,14,0.2,0,-6); const p=at(s,0.2); monAt(s,p(-18,14)); }
-function lmClematis(s){ // クレマチスの丘：白い美術館と芝生の庭、紫の花壇
-  const g=grp(); part(g,B(40,0.4,30),0x8cc05c,0,0.2,0); part(g,B(16,5,8),0xf2f0ea,-8,2.5,-8); part(g,B(10,4,10),0xe8e4da,10,2,-6); part(g,B(16.4,0.4,8.4),0x9a9a96,-8,5.2,-8);
-  for(let i=0;i<6;i++) part(g,B(4,0.5,1.6),0x8a5ab8,-14+i*5.5,0.5,8); for(let i=0;i<4;i++) part(g,new THREE.CylinderGeometry(0.5,0.6,2.4,8),0x8a8070,-10+i*7,1.2,2); place(g,s,0.3); sigA(s,16,8,6,0.3,-8,-8); sigA(s,10,10,5,0.3,10,-6); monAt(s,at(s,0.3)(0,18)); }
-function lmAshigara(s){ // 足柄峠：足柄城跡の芝の峠と関所の門、金太郎の像
-  const g=grp(); part(g,B(30,0.4,24),0x8cc05c,0,0.2,0); part(g,B(10,5,3),0x5a3a24,0,2.5,-6); hipRoof(g,12,5,2,0x3a3f45,0,6,-6); part(g,B(4,4,3.2),0x2a1e16,0,2,-6);
-  part(g,B(2.4,2,2.4),0xb8b2a6,8,1,6); part(g,new THREE.CylinderGeometry(1,1.3,3,8),0xd8a070,8,3.5,6); part(g,B(1.8,1.6,0.2),0xc8402e,8,3.6,7.2); part(g,new THREE.SphereGeometry(0.9,8,6),0xe8b890,8,5.6,6);
-  place(g,s,0); sigA(s,10,3,8,0,0,-6); monAt(s,at(s,0)(-14,10)); }
+function lmGoryu(s){ // 五竜の滝：黄瀬川の幅いっぱいの岩壁から、太さの違う5筋の滝。滝つぼ、岩の河原、赤い吊橋
+  const g=grp(); const RC=[0x5e564c,0x6a6156,0x544c44];
+  for(let i=0;i<9;i++){ const x=-16+i*4, h=9+hsh(i)*4; rk(g,x,0,-7+hsh(i+3)*1.5,2.8,h/1.7,2.6,RC[i%3],i+11,{strata:true,rough:0.22}); }
+  for(let i=0;i<8;i++){ const x=-15+i*4.2; part(g,new THREE.IcosahedronGeometry(2+hsh(i)*0.8,0),i%2?0x3f6a34:0x4f7a3a,x,12+hsh(i+1)*2,-8.5,0,{flatShading:true}); }
+  [[-12,3.0,11],[-6.5,1.4,10.4],[-0.5,3.6,11.4],[5.5,1.8,10],[11,2.6,10.8]].forEach(([x,w,h])=>{ falls(g,x,0.4,-4.2,w,h); part(g,new THREE.IcosahedronGeometry(w*0.5+0.4,0),0xffffff,x,0.6,-3.4,0,{transparent:true,opacity:0.7}).scale.set(1.3,0.35,1); });
+  part(g,new THREE.CircleGeometry(1,24).rotateX(-Math.PI/2).scale(17,1,6),0x3f8fa8,0,0.38,0); part(g,B(9,0.1,22),0x4f9ab4,2,0.37,12);
+  for(let i=0;i<16;i++){ const a=hsh(i)*6.283; const x=(hsh(i+4)-0.5)*30, z=3+hsh(i+8)*14; if(Math.abs(x-2)<3.5&&z>6) continue; rk(g,x,0,z,0.8+hsh(i)*1.1,0.5+hsh(i+1)*0.5,0.8+hsh(i+2)*0.9,0x8a8478,i+30,{rough:0.3}); }
+  { const L=30, N=20; for(let i=0;i<N;i++){ const t=i/(N-1)-0.5; const y=6-(0.25-t*t)*5; part(g,B(L/N+0.05,0.25,1.8),0x8a5a3a,t*L,y,7); for(const sd of [-1,1]) part(g,B(L/N+0.05,0.08,0.08),0xc8402e,t*L,y+1.1,7+sd*0.9); }
+    for(const ex of [-1,1]){ for(const sd of [-1,1]) part(g,B(0.5,7.6,0.5),0xc8402e,ex*L/2,3.8,7+sd*1.1); part(g,B(0.5,0.5,2.7),0xc8402e,ex*L/2,7.6,7); }
+    for(const sd of [-1,1]) for(let i=0;i<N;i++){ const t=i/(N-1)-0.5, t2=(i+1)/(N-1)-0.5; const ya=7.6-(0.25-t*t)*6.2, yb=7.6-(0.25-t2*t2)*6.2; if(i<N-1) segBox(g,[t*L,ya,7+sd*1.1],[t2*L,yb,7+sd*1.1],0.1,0xc8402e); } }
+  place(g,s,0.2); sigA(s,34,6,13,0.2,0,-7); const p=at(s,0.2); monAt(s,p(-20,14)); }
+function lmClematis(s){ // クレマチスの丘：芝生の斜面に低く白い美術館（ヴァンジ彫刻庭園美術館）、ブロンズ像が点々と立つ庭、紫と白のクレマチスの花壇
+  const g=grp(); part(g,B(40,0.4,30),0x8cc05c,0,0.2,0);
+  const W=0xf4f2ec; [[-12,-9,16,0.8],[-12,-3,16,0.8]].forEach(([x,z,l,t])=>part(g,B(l,5.6,t),W,x,0.4+2.8,z)); part(g,B(0.8,5.6,6.8),W,-20,0.4+2.8,-6); part(g,B(16.8,0.5,7.2),0xe6e4de,-12,0.4+5.85,-6); part(g,B(12,3.4,0.15),0x9fc3dc,-12,0.4+1.9,-2.5,0,{transparent:true,opacity:0.75});
+  part(g,B(9,5,9),W,8,0.4+2.5,-8); part(g,B(9.4,0.4,9.4),0xe6e4de,8,0.4+5.2,-8); part(g,B(0.12,2.6,7),0x9fc3dc,3.4,0.4+1.5,-8,0,{transparent:true,opacity:0.75}); part(g,B(26,0.25,1.6),0xd8d2c4,-2,0.55,1);
+  const fig=(x,z,ry,k)=>{ const f=grp(); part(f,new THREE.CylinderGeometry(0.28*k,0.34*k,2.6*k,6),0x6a4a2a,0,1.3*k,0); part(f,new THREE.SphereGeometry(0.36*k,8,6),0x6a4a2a,0,2.9*k,0); part(f,B(1.2*k,0.4*k,1.2*k),0x9a958c,0,0.2*k,0); f.position.set(x,0.4,z); f.rotation.y=ry; g.add(f); };
+  fig(-6,8,0.3,1.4); fig(4,6,1.2,1.2); fig(12,10,2.2,1.5); fig(-14,12,0.8,1.3); { const rl=grp(); part(rl,new THREE.CylinderGeometry(0.5,0.6,4,8).rotateZ(Math.PI/2),0x6a4a2a,0,0.9,0); part(rl,new THREE.SphereGeometry(0.55,8,6),0x6a4a2a,2.4,1.2,0); rl.position.set(14,0.4,2); g.add(rl); }
+  for(let i=0;i<5;i++){ const x=-16+i*8; for(const sd of [-1,1]) part(g,B(0.12,2.2,0.12),0x5a4630,x+sd*2.6,0.4+1.1,13.5); part(g,B(6,1.8,0.3),0x4f7a3a,x,0.4+1.4,13.5); for(let k=0;k<10;k++) part(g,new THREE.SphereGeometry(0.32,6,4),k%3?0x8a5ab8:0xf4f0ff,x-2.6+k*0.58,0.4+0.9+hsh(i*10+k)*1.4,13.75); }
+  for(const [x,z] of [[18,-12],[-18,6],[18,12]]) part(g,new THREE.IcosahedronGeometry(2.4,1),0xc8582a,x,4.2,z,0,{flatShading:true}).scale.y=0.8;
+  place(g,s,0.3); sigA(s,17,8,5,0.3,-12,-6); sigA(s,9,9,4,0.3,8,-8); monAt(s,at(s,0.3)(0,20)); }
+function lmAshigara(s){ // 足柄峠：芝の段になった足柄城跡の曲輪、復元された足柄関所の門、斧をかついだ金太郎とクマ、富士山を眺める展望の台
+  const g=grp(); part(g,B(34,0.4,28),0x8cc05c,0,0.2,0); for(let i=0;i<3;i++){ part(g,B(22-i*6,1.4,16-i*4),[0x7fb455,0x86bb5a,0x8cc05c][i],-4,0.4+0.7+i*1.4,-2-i*0.5); }
+  part(g,B(10,5,3),0x5a3a24,6,2.5,10); hipRoof(g,12,5,2,0x3a3f45,6,5.6,10); part(g,B(4,4,3.2),0x2a1e16,6,2,10); for(const x of [0,12]) part(g,B(1,3,8),0x5a3a24,x,1.5,12);
+  const kt=grp(); part(kt,B(2.6,1.4,2.6),0xb8b2a6,0,0.7,0); part(kt,new THREE.CylinderGeometry(0.9,1.2,2.6,8),0xc8402e,0,2.7,0); part(kt,B(1.4,1.2,0.25),0xc8402e,0,3.1,0.9); part(kt,new THREE.SphereGeometry(0.85,8,6),0xe8b890,0,4.6,0); part(kt,new THREE.SphereGeometry(0.9,8,6,0,6.3,0,1.4),0x1a1410,0,4.8,-0.1);
+  part(kt,new THREE.CylinderGeometry(0.1,0.1,3.4,5),0x6a4a2e,0.9,4.2,0).rotation.z=-0.5; part(kt,B(1,0.8,0.15),0xb8b8c0,1.8,5.6,0); kt.position.set(-4,4.6,-4); g.add(kt);
+  const bear=grp(); part(bear,new THREE.SphereGeometry(1.2,8,6).scale(1.3,1,1),0x3a2a1e,0,1.2,0); part(bear,new THREE.SphereGeometry(0.7,8,6),0x3a2a1e,1.4,1.9,0); for(const zz of [-0.4,0.4]) part(bear,new THREE.SphereGeometry(0.25,6,4),0x3a2a1e,1.4,2.5,zz); bear.position.set(-1,4.6,-3); g.add(bear);
+  part(g,B(8,0.4,3),0x9a7a5a,-10,4.8,-6); for(const x of [-13,-7]) part(g,B(0.4,1,0.4),0x6a4a30,x,5.3,-7.4); part(g,B(6.4,0.3,0.3),0x6a4a30,-10,5.8,-7.4);
+  place(g,s,0); sigA(s,10,3,8,0,6,10); monAt(s,at(s,0)(-16,12)); }
 
 // ---- 伊豆 ----
-function lmAtami(s){ { const g=grp(); part(g,B(30,0.4,12),0xf2ead2,0,0.2,0); for(let i=0;i<6;i++){ part(g,new THREE.CylinderGeometry(0.3,0.4,8,6),0x8a6e52,-12+i*5,4,-4); for(let k=0;k<6;k++){ const lf=part(g,leafGeo(3,1),0x4f8a34,-12+i*5,8,-4,0,{side:THREE.DoubleSide}); lf.rotation.set(-0.9,k*1.05,0); } } part(g,new THREE.CylinderGeometry(1.4,2,2,10),0x8a8478,14,1,6); part(g,new THREE.CylinderGeometry(0.6,0.6,1,8),0xdfefff,14,2.2,6,0,{transparent:true,opacity:0.7}); place(g,s,seaRot(s)); } /* 熱海サンビーチのヤシ並木と大湯間欠泉（熱海城は別の名所に） */ const p=at(s,0.3); const g=grp(); part(g,B(2.6,2,2.6),0xb8b2a6,0,1,0); part(g,new THREE.CylinderGeometry(0.7,1,3,8),0x4a4f55,-0.6,3.5,0); part(g,new THREE.CylinderGeometry(0.6,0.9,2.6,8),0x4a4f55,0.8,3.2,0.4); const [x,z]=p(28,10); addAt(g,x,z); pineTree(x+3,z,7,0.15); monAt(s,p(-26,10)); }
-function lmOmuro(s){ // 大室山：地形（おわん形の草山）は gen で作成。山頂の火口の縁の遊歩道とリフト
-  const p=at(s,0); const top=gy(s.lx,s.lz); const g=grp(); const lift=[]; const base=p(0,60); const L=Math.hypot(60,0);
-  for(let i=0;i<=6;i++){ const t=i/6; const x=s.lx+(base[0]-s.lx)*t, z=s.lz+(base[1]-s.lz)*t; const h=gy(x,z); const m=new THREE.Mesh(B(0.5,4,0.5),M(0x9a9a96)); m.position.set(x,h+2,z); scene.add(m); }
-  const ring=new THREE.TorusGeometry(15,0.4,4,40); ring.rotateX(Math.PI/2); const rm=new THREE.Mesh(ring,M(0xc9b28a)); rm.position.set(s.lx,top+0.6,s.lz); scene.add(rm); monAt(s,[base[0]+8,base[1]]); }
-function lmInatori(s){ // 稲取：漁港の赤い金目鯛の漁船と岬の灯台
-  const p=at(s,0); let bx=s.lx,bz=s.lz; for(let r=12;r<150;r+=6){ let f=false; for(let a=0;a<12;a++){ const x=s.lx+Math.cos(a)*r, z=s.lz+Math.sin(a)*r; if(G.terrainH(x,z)<-1.5){ bx=x; bz=z; f=true; break; } } if(f) break; }
-  for(let k=0;k<4;k++){ const b=grp(); part(b,B(3.5,2,12),0xf4f4f0,0,0.8,0); part(b,B(3.6,0.5,12.1),0x2e5f9a,0,1.9,0); part(b,B(2.6,2,3),0xffffff,0,3,-3); addAt(b,bx+(k%2)*7,bz+Math.floor(k/2)*9,0.3,0.7); }
-  const g=grp(); part(g,B(3,1.5,26),0xb8b2a6,0,0.75,0); part(g,new THREE.CylinderGeometry(1.0,1.3,7,10),0xc8402e,0,4.8,12); part(g,new THREE.CylinderGeometry(0.9,0.9,1.4,10),0xfff2a8,0,9,12); addAt(g,bx+10,bz-6,0,0.7); monument(s); }
-function lmKawazu(s){ // 河津桜並木：河津川の両岸にピンクの桜と黄色い菜の花
-  let r=null,bd=1e18; for(const q of G.RIVS){ for(let i=0;i<q.N;i++){ const d=(q.X[i]-s.lx)**2+(q.Z[i]-s.lz)**2; if(d<bd){ bd=d; r={q,i}; } } }
-  if(r&&bd<200*200){ const q=r.q; for(let k=-14;k<=14;k++){ const i=Math.max(1,Math.min(q.N-2,r.i+k)); const tx=q.X[i+1]-q.X[i-1], tz=q.Z[i+1]-q.Z[i-1]; const L=Math.hypot(tx,tz)||1; const nx=tz/L, nz=-tx/L; const w=(q.W[i]||4)*0.62+3.2; for(const sd of [-1,1]){ const x=q.X[i]+nx*w*sd, z=q.Z[i]+nz*w*sd; if(G.terrainH(x,z)<0.3||!offRoad(x,z,3.0)) continue; sakuraTree(x,z,1); const fx=x+nx*sd*3.4, fz=z+nz*sd*3.4; if(G.terrainH(fx,fz)>0.3&&offRoad(fx,fz,2.0)){ const f=new THREE.Mesh(B(3.5,0.3,2),M(0xf2d230)); f.position.set(fx,gy(fx,fz)+0.2,fz); f.rotation.y=Math.atan2(nx,nz); scene.add(f); } } /* 川の岸ぞいに。道路（通りも）にかかる所には植えない */ } }
-  else sakuraRow(s); monument(s); }
-function lmShimoda(s){ let bx=s.lx, bz=s.lz; for(let r=20;r<200;r+=10){ let ok=false; for(let a=0;a<12;a++){ const x=s.lx+Math.cos(a)*r, z=s.lz+Math.sin(a)*r; if(G.terrainH(x,z)<-3){ bx=x; bz=z; ok=true; break; } } if(ok) break; } blackShip(bx,bz,0.8);
-  const g=grp(); for(let i=0;i<6;i++) kura(g,6,5,4.5,-15+i*6.5,0,0,true); part(g,B(42,0.3,3),0xa8a29a,0,0.15,5); for(let i=0;i<5;i++){ part(g,new THREE.CylinderGeometry(0.2,0.3,4,6),0x6e4a2e,-14+i*7,2,7); part(g,new THREE.IcosahedronGeometry(1.8,0),0x6fae4a,-14+i*7,4.6,7,0,{flatShading:true}); }
-  place(g,s,0.2); sigA(s,40,5,7,0.2); monAt(s,at(s,0.2)(0,14)); }
-function lmIrozaki(s){ lighthouse(s,0.75); const p=at(s,0); const g=grp(); hall(g,5,4,2.5,0xc8402e,0x3a3f45,0,0,0); addAt(g,...p(-12,8)); monAt(s,p(12,10)); }
+function lmAtami(s){ // 熱海：弓なりの熱海サンビーチとヤシ並木、海に向かって斜面を埋めるホテル群、大湯間欠泉
+  const r=seaRot(s); { const g=grp(); part(g,B(30,0.4,12),0xf2ead2,0,0.2,0); for(let i=0;i<6;i++){ part(g,new THREE.CylinderGeometry(0.3,0.4,8,6),0x8a6e52,-12+i*5,4,-4); for(let k=0;k<6;k++){ const lf=part(g,leafGeo(3,1),0x4f8a34,-12+i*5,8,-4,0,{side:THREE.DoubleSide}); lf.rotation.set(-0.9,k*1.05,0); } } part(g,new THREE.CylinderGeometry(1.4,2,2,10),0x8a8478,14,1,6); part(g,new THREE.CylinderGeometry(0.6,0.6,1,8),0xdfefff,14,2.2,6,0,{transparent:true,opacity:0.7}); place(g,s,r); }
+  const p=at(s,0.3); const g=grp(); part(g,B(2.6,2,2.6),0xb8b2a6,0,1,0); part(g,new THREE.CylinderGeometry(0.7,1,3,8),0x4a4f55,-0.6,3.5,0); part(g,new THREE.CylinderGeometry(0.6,0.9,2.6,8),0x4a4f55,0.8,3.2,0.4); const [x,z]=p(28,10); addAt(g,x,z); pineTree(x+3,z,7,0.15); monAt(s,p(-26,10));
+  const H=[]; for(let i=0;i<16;i++){ const a=(i%8-3.5)*0.16+(hsh(i)-0.5)*0.05, d=26+Math.floor(i/8)*13+hsh(i+3)*4; const t=r+Math.PI+a; const hx=s.lx+Math.sin(t)*d, hz=s.lz+Math.cos(t)*d; if(G.terrainH(hx,hz)<1.2||!offRoad(hx,hz,5.5)||G.SPOTS.some(q=>q!==s&&Math.hypot(q.lx-hx,q.lz-hz)<30)) continue; H.push([hx,hz,t,i]); KEEPCLEAR.push([hx,hz,6.5]); }
+  POSTFIT.push(()=>{ beachStrip(s,r,30,4,0xf6eed8);
+    for(const [hx,hz,t,i] of H){ const hh=11+hsh(i*3)*13, w=7+hsh(i)*3; const hg=grp(); const col=[0xf4f0e6,0xe8e0d0,0xf8f8f4,0xdfe4e8][i%4]; part(hg,B(w,hh,5.5),col,0,hh/2,0); for(let f=1.6;f<hh-0.5;f+=1.8){ for(const sd of [-1,1]) part(hg,B(w-0.6,0.7,0.1),0x3f6a8a,0,f,sd*2.78); part(hg,B(w+0.2,0.15,0.6),0xd8d8d0,0,f-0.5,2.9); } part(hg,B(w+0.4,0.6,5.9),0x9a9a94,0,hh+0.3,0); addAt(hg,hx,hz,gy(hx,hz)-0.3,t+Math.PI); LMB.push({x:hx,z:hz,y:gy(hx,hz),w,d:5.5,h:hh,rot:t+Math.PI}); } }); }
+function segBox(g,a,b,th,col){ const dx=b[0]-a[0], dy=b[1]-a[1], dz=b[2]-a[2]; const L=Math.hypot(dx,dy,dz); const m=new THREE.Mesh(B(th,th,L),M(col)); m.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2); m.lookAt(b[0],b[1],b[2]); if(g) g.add(m); else scene.add(m); return m; } // 2点を結ぶ細い棒（ケーブル・手すり）
+function kuromatsu(x,z,h,lean,dir,big){ // 黒松：海風で傾いた幹に、平たい葉の塊が段々に付く（三保の松原など）
+  const w=grp(); if(!offRoad(x,z,2.2)) return w; const g=grp(); h=h||8; const sd=Math.abs(Math.sin(x*12.9898+z*78.233))*43758.5453%1;
+  part(g,new THREE.CylinderGeometry(0.26,0.46,h,6),0x5a4030,0,h/2,0); const n=big?7:3+Math.floor(sd*2);
+  for(let i=0;i<n;i++){ const t=0.5+0.5*i/Math.max(1,n-1); const r=(big?3.4:2.3)*(1.15-0.45*i/n); const pad=part(g,new THREE.SphereGeometry(1,7,5),i%2?0x2c5527:0x34612c,(i%2?1:-1)*r*0.45*(0.6+sd),h*t,(((i*1.7+sd*3)%2)-1)*r*0.35,0,{flatShading:true}); pad.scale.set(r,r*0.3,r*0.75); }
+  g.rotation.z=lean||0.22; w.add(g); w.rotation.y=dir||0; return addAt(w,x,z); }
+function fitCenter(name,s){ const u=FIT.find(q=>q.name===name); let cx=s.lx, cz=s.lz, R=14; if(u&&u.objs.length){ const S=fitSamples(u.objs,0); if(S.length){ cx=0; cz=0; for(const p of S){ cx+=p.x; cz+=p.z; } cx/=S.length; cz/=S.length; R=0; for(const p of S) R=Math.max(R,Math.hypot(p.x-cx,p.z-cz)); } } return [cx,cz,R]; }
+function kunozan(s){ // 久能山東照宮：海に面した崖の上の、朱色と黒と金の社殿と楼門。海ぞいのふもとから石段がジグザグに登り、ふもとには石垣いちごのハウスが並ぶ
+  const [cx,cz,R]=fitCenter(s.name,s); const t=seaRot({lx:cx,lz:cz}), sx=Math.sin(t), sz=Math.cos(t), tx=sz, tz=-sx; const P=(u,d)=>[cx+tx*u+sx*d, cz+tz*u+sz*d]; const ry=Math.atan2(sx,sz);
+  let dw=null; for(let d=R;d<=140;d++){ const [x,z]=P(0,d); if(G.terrainH(x,z)<0){ dw=d; break; } } if(dw==null) return;
+  let u0=0; for(const uu of [0,6,-6,12,-12,18,-18]){ const [x,z]=P(uu,R+7); if(offRoad(x,z,6)){ u0=uu; break; } }
+  const d0=R+9, [hx,hz]=P(u0,d0), hy=gy(hx,hz); const g=grp();
+  part(g,B(14,1.6,10),0x9c958a,0,0.8,0,0,{map:stoneTex()}); // 石垣の上の境内
+  shaden(g,7,5,3.2,0x2a2422,0x30353a,0,1.6,-1.5,0,true); for(const sd of [-1,1]) part(g,B(0.3,3.2,0.3),0xd4a537,sd*3.3,3.4,1.1); part(g,B(7.4,0.35,0.3),0xd4a537,0,4.6,1.1); // 黒うるしと金の社殿
+  part(g,B(5,3.6,2.4),0xc8402e,0,3.4,4); part(g,B(6.4,0.5,3.4),0x30353a,0,5.4,4); part(g,B(5.2,1.4,2.2),0xc8402e,0,6.3,4); part(g,B(6,0.45,3),0x30353a,0,7.2,4); part(g,B(1.8,2.6,0.2),0x2a2422,0,2.9,5.25); // 朱色の楼門
+  g.scale.setScalar(1.4); addAt(g,hx,hz,hy,ry); solid({lx:hx,lz:hz,ly:hy},20,14,11,ry); KEEPCLEAR.push([hx,hz,13]);
+  const foot=Math.max(d0+8,dw-14); const pts=[]; let k=0; for(let d=d0+8;d<=foot;d+=4,k++){ const [x,z]=P(u0+((k%2)?3.2:-3.2),d); pts.push([x,gy(x,z)+0.2,z]); } // 石段（ジグザグ）
+  { const sg=grp(); for(let i=0;i<pts.length-1;i++){ const m=segBox(sg,pts[i],pts[i+1],0.3,0xb3ada0); m.scale.x=6; } scene.add(sg); for(const p of pts) KEEPCLEAR.push([p[0],p[2],3]); }
+  { const hg=grp(); for(const sd of [-1,1]) for(let j=0;j<4;j++) for(let d=d0-2;d<=foot+2;d+=4.5){ const u=u0+sd*(10+j*9), [x,z]=P(u,d); if(!offRoad(x,z,2.5)||G.terrainH(x,z)<0.6) continue; const y=gy(x,z); part(hg,B(8,1.6,3),0xf2f6f4,x,y+1.2,z,ry,{transparent:true,opacity:0.8}); part(hg,B(8.4,0.9,3.2),0x9c958a,x,y+0.2,z,ry,{map:stoneTex()}); KEEPCLEAR.push([x,z,5]); } scene.add(hg); } // 斜面の石垣いちごのハウス（石垣の段の上に、海に向いて並ぶ）
+}
+function tokkonoyu(s){ // 独鈷の湯：川の真ん中の岩の上の小さな湯と屋根。少し下流に朱色の橋
+  let best=null; for(const rv of G.RIVS){ const n=rv.X.length; for(let i=2;i<n-2;i++){ const d=Math.hypot(rv.X[i]-s.lx,rv.Z[i]-s.lz); if(d<70&&(!best||d<best.d)) best={d,rv,i}; } } if(!best) return;
+  const rv=best.rv, i=best.i; const dx=rv.X[i+2]-rv.X[i-2], dz=rv.Z[i+2]-rv.Z[i-2], L=Math.hypot(dx,dz)||1; const ax=dx/L, az=dz/L, W=Math.max(3,rv.W[i]||4); const x=rv.X[i], z=rv.Z[i], y=Math.max(0,G.terrainH(x,z),rv.S?(+rv.S[i]||0):0)+0.15;
+  const g=grp(); for(let k=0;k<7;k++){ const a=k/7*6.28; const r=part(g,new THREE.IcosahedronGeometry(1,0),0x8a857c,Math.cos(a)*1.7,0.3,Math.sin(a)*1.7,0,{flatShading:true}); r.scale.set(1.1,0.55,0.9); }
+  part(g,new THREE.CylinderGeometry(1.3,1.3,0.3,10),0xbfe3e6,0,0.6,0); for(const [px,pz] of [[-1.6,-1.6],[1.6,-1.6],[-1.6,1.6],[1.6,1.6]]) part(g,B(0.2,2.2,0.2),0x6e4a2e,px,1.6,pz); const rf=part(g,new THREE.ConeGeometry(2.9,1.3,4),0x4a4f55,0,3.3,0); rf.rotation.y=Math.PI/4;
+  g.scale.setScalar(1.3); addAt(g,x,z,y,Math.atan2(ax,az)); KEEPCLEAR.push([x,z,6]);
+  for(const off of [9,-9]){ const j=Math.max(2,Math.min(rv.X.length-3,i+Math.round(off/Math.max(0.5,Math.hypot(rv.X[i+1]-rv.X[i],rv.Z[i+1]-rv.Z[i]))))); const bx=rv.X[j], bz=rv.Z[j]; const len=(rv.W[j]||W)+7; const nx=-az, nz=ax; const e0=[bx-nx*len/2,bz-nz*len/2], e1=[bx+nx*len/2,bz+nz*len/2]; if(!offRoad(bx,bz,3)) continue;
+    const by=Math.max(gy(...e0),gy(...e1))+0.6; const br=grp(); part(br,B(2.6,0.4,len),0xc8402e,0,0,0); for(const sd of [-1,1]) part(br,B(0.2,0.8,len),0xc8402e,sd*1.2,0.6,0); for(let q=-1;q<=1;q++) for(const sd of [-1,1]) part(br,B(0.35,1.3,0.35),0xc8402e,sd*1.2,0.5,q*len/2.2);
+    addAt(br,bx,bz,by,Math.atan2(nx,nz)); KEEPCLEAR.push([bx,bz,len/2]); break; }
+}
+function lmOmuro(s){ // 大室山：おわんを伏せた草山（地形は gen）。火口を一周するお鉢めぐりの道、火口の底のアーチェリー場、ふもとから山頂へのリフト。山の斜面には家を建てない
+  const cx=s.lx, cz=s.lz; KEEPCLEAR.push([cx,cz,50]);
+  const rim=t=>{ const r=12.5, x=cx+Math.sin(t)*r, z=cz+Math.cos(t)*r; return [x,z,gy(x,z),r]; }; // 火口の縁（gen で半径11の火口を掘ってある）
+  { const g=grp(); const N=48, R=[]; for(let i=0;i<=N;i++){ const p=rim(i/N*Math.PI*2); R.push([p[0],p[2]+0.12,p[1]]); } for(let i=0;i<N;i++){ const m=segBox(g,R[i],R[i+1],0.12,0xc4a77a); m.scale.x=10; } scene.add(g); } // お鉢めぐりの道
+  const fy=gy(cx,cz); for(let i=0;i<5;i++){ const tg=grp(); part(tg,B(0.2,1.4,0.2),0x8a6a48,0,0.7,0); const f=part(tg,new THREE.CylinderGeometry(0.8,0.8,0.15,16),0xf4f0e6,0,1.6,0); f.rotation.x=Math.PI/2; const r2=part(tg,new THREE.CylinderGeometry(0.42,0.42,0.17,16),0xe0473a,0,1.6,0.01); r2.rotation.x=Math.PI/2; addAt(tg,cx-4+i*2,cz-3); } // 火口の底のアーチェリー場
+  { const p=rim(2.4); const g=grp(); part(g,B(1.6,1.6,1.6),0xb9b2a4,0,0.8,0); part(g,B(2.2,0.5,2.2),0x8a3a2e,0,1.9,0); addAt(g,p[0],p[1],p[2]); } // 縁の小さな祠（浅間神社）
+  // リフト：ふもとから縁まで一直線。道路と線路をよける向きを選ぶ
+  let ang=Math.PI*0.75, best=-1; for(let k=0;k<24;k++){ const a=k/24*Math.PI*2; let ok=0; for(let r=rim(a)[3]+2;r<=46;r+=4){ const x=cx+Math.sin(a)*r, z=cz+Math.cos(a)*r; if(offRoad(x,z,2.5)&&!(G.railNear&&G.railNear(x,z,4))) ok++; else break; } if(ok>best){ best=ok; ang=a; } }
+  const sx=Math.sin(ang), sz=Math.cos(ang), rr=rim(ang)[3], r0=rr+1.5, r1=Math.min(46,rr+2+best*4-2); const g=grp(); const tops=[];
+  const nP=Math.max(1,Math.round((r1-r0)/8)); for(let q=0;q<=nP;q++){ const r=r0+(r1-r0)*q/nP; const x=cx+sx*r, z=cz+sz*r, y=gy(x,z); part(g,B(0.45,3.6,0.45),0x8c8c88,x,y+1.8,z); const bar=part(g,B(2.4,0.25,0.3),0x8c8c88,x,y+3.6,z); bar.rotation.y=ang+Math.PI/2; tops.push([x,y+3.5,z]); }
+  for(const sd of [-1,1]){ const ox=Math.cos(ang)*1.05*sd, oz=-Math.sin(ang)*1.05*sd; for(let i=0;i<tops.length-1;i++){ const a=[tops[i][0]+ox,tops[i][1],tops[i][2]+oz], b=[tops[i+1][0]+ox,tops[i+1][1],tops[i+1][2]+oz]; segBox(g,a,b,0.08,0x333333); for(let t=0.25;t<1;t+=0.33){ const p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]; part(g,B(0.06,0.9,0.06),0x555555,p[0],p[1]-0.45,p[2]); part(g,B(0.8,0.12,0.6),sd>0?0x3a6ea5:0xd8a23a,p[0],p[1]-0.95,p[2]); } } }
+  scene.add(g);
+  { const bx=cx+sx*(r1+4), bz=cz+sz*(r1+4); const st=grp(); part(st,B(7,3.2,5),0xe8e2d4,0,1.6,0); part(st,B(8,0.5,6),0x6a4a3a,0,3.45,0); addAt(st,bx,bz,null,ang); monAt(s,[bx+Math.cos(ang)*8,bz-Math.sin(ang)*8]); } // ふもとのリフト乗り場
+  { const p=rim(ang); const st=grp(); part(st,B(4,2.4,3),0xe8e2d4,0,1.2,0); part(st,B(4.8,0.4,3.8),0x6a4a3a,0,2.6,0); addAt(st,p[0]+sx*1.5,p[1]+sz*1.5,p[2],ang); } // 山頂駅
+}
+function lmInatori(s){ // 稲取：港の背後の斜面に段々に並ぶ温泉ホテル、赤い灯台の防波堤、金目鯛の漁船
+  monument(s); const r=seaRot(s); const c0=coastPt(s,r,170); const H=[]; const nx=Math.sin(r), nz=Math.cos(r), tx=Math.cos(r), tz=-Math.sin(r);
+  if(c0) for(let i=0;i<30&&H.length<16;i++){ const lat=((i%7)-3)*9+(hsh(i)-0.5)*3, d=9+Math.floor(i/7)*9+hsh(i+3)*3; const hx=c0.x-nx*d+tx*lat, hz=c0.z-nz*d+tz*lat; const th=G.terrainH(hx,hz); if(th<1.5||th>45||!offRoad(hx,hz,5)||G.SPOTS.some(q=>q!==s&&Math.hypot(q.lx-hx,q.lz-hz)<28)||Math.hypot(hx-s.lx,hz-s.lz)<9||H.some(q=>Math.hypot(q[0]-hx,q[1]-hz)<8)) continue; H.push([hx,hz,i]); KEEPCLEAR.push([hx,hz,6]); }
+  POSTFIT.push(()=>{ for(const [hx,hz,i] of H) slopeHotel(hx,hz,r,i,8,9);
+    const c=c0; if(!c) return;
+    { const L=30, ox=-14; let ex=c.x+tx*ox, ez=c.z+tz*ox; for(let k=0;k<20&&G.terrainH(ex,ez)>0.3;k++){ ex+=nx*1.5; ez+=nz*1.5; } const bx=ex+nx*L/2, bz=ez+nz*L/2; const bw=new THREE.Mesh(B(3.2,2.4,L),M(0xc8c2b6)); bw.position.set(bx,0.4,bz); bw.rotation.y=r; scene.add(bw); const lh=grp(); part(lh,new THREE.CylinderGeometry(0.9,1.2,6,10),0xd23a2e,0,3,0); part(lh,new THREE.CylinderGeometry(0.8,0.8,1.2,10),0xfff2a8,0,6.6,0); part(lh,new THREE.ConeGeometry(1,1,10),0xd23a2e,0,7.7,0); addAt(lh,ex+nx*(L-1),ez+nz*(L-1),1.6); }
+    let n=0; for(const lat of [-4,2,8,-9,14,20]){ if(n>=4) break; for(let o=8;o<=40;o+=2){ const x=c.x+nx*o+tx*lat, z=c.z+nz*o+tz*lat; if(G.terrainH(x,z)<-2.2&&G.terrainH(x+nx*4,z+nz*4)<-2.2&&G.terrainH(x-nx*4,z-nz*4)<-1.8){ const b=fishBoat(x,z,r+(n%2?0.15:-0.1),1.1); b.traverse(o2=>{ if(o2.isMesh&&o2.material.color&&o2.material.color.getHex()===0x2f6fb0){ o2.material=o2.material.clone(); o2.material.color.setHex(0xc8302a); } }); n++; break; } } } }); }
+function lmKawazu(s){ // 河津桜並木：河津川の両岸に、川へ枝を張り出す濃いピンクの桜と、根もとの菜の花
+  monument(s);
+  POSTFIT.push(()=>{ let r=null,bd=1e18; for(const q of G.RIVS){ for(let i=0;i<q.N;i++){ const d=(q.X[i]-s.lx)**2+(q.Z[i]-s.lz)**2; if(d<bd){ bd=d; r={q,i}; } } }
+    if(!r||bd>200*200){ sakuraRow(s); return; } const q=r.q; let lastP=[];
+    for(let k=-26;k<=26;k++){ const i=Math.max(1,Math.min(q.N-2,r.i+k)); const tx=q.X[i+1]-q.X[i-1], tz=q.Z[i+1]-q.Z[i-1]; const L=Math.hypot(tx,tz)||1; const nx=tz/L, nz=-tx/L; const w=(q.W[i]||4)*0.55+2.6;
+      for(const sd of [-1,1]){ for(const f of [0,0.5]){ const ii=Math.min(q.N-2,i+(f?1:0)); const bx=q.X[i]+(q.X[ii]-q.X[i])*f, bz=q.Z[i]+(q.Z[ii]-q.Z[i])*f; const x=bx+nx*w*sd, z=bz+nz*w*sd; if(G.terrainH(x,z)<0.3) continue; if(lastP.some(pp=>Math.hypot(pp[0]-x,pp[1]-z)<3.6)) continue; const t=sakura2(x,z,1.05,-nx*sd*2.2,-nz*sd*2.2); if(!t) continue; lastP.push([x,z]); if(lastP.length>60) lastP.shift();
+        const fx=x+nx*sd*3.2, fz=z+nz*sd*3.2; if(G.terrainH(fx,fz)>0.3&&offRoad(fx,fz,1.8)){ const fl=new THREE.Mesh(B(3.4,0.35,2.2),M(0xf2d230)); fl.position.set(fx,gy(fx,fz)+0.2,fz); fl.rotation.y=Math.atan2(nx,nz); scene.add(fl); } } } } }); }
+function blackShip2(x,z,ry){ // 黒船（外輪の蒸気船）：黒い船体、白い帯、3本マスト、黒い煙突、両舷の大きな外輪と覆い
+  const g=new THREE.Group(); const hull=0x1c1c1f;
+  part(g,B(9,5,30),hull,0,1.4,0); const bow=new THREE.ConeGeometry(4.5,9,4); bow.rotateX(Math.PI/2); bow.rotateZ(Math.PI/4); bow.scale(1,0.55,1); part(g,bow,hull,0,1.6,19.5); part(g,new THREE.CylinderGeometry(0.15,0.15,10,5),0x6e4524,0,5,24).rotation.x=1.1;
+  part(g,B(9.2,0.6,30.2),0xf2f2ee,0,3.4,0); for(let i=0;i<8;i++) part(g,B(9.3,0.5,0.7),0x111111,0,3.4,-12+i*3.4); part(g,B(8,1,26),0x6e4524,0,4.2,0);
+  for(const [zz,h] of [[-10,20],[2,23],[11,18]]){ part(g,new THREE.CylinderGeometry(0.35,0.45,h,8),0x5a3a22,0,4+h/2,zz); for(let q=0;q<3;q++){ part(g,B(10-q*3,0.3,0.3),0x5a3a22,0,8+q*5,zz); part(g,B(9-q*3,4.2,0.15),0xf3efe6,0,10.2+q*5,zz+0.4); } }
+  part(g,new THREE.CylinderGeometry(1.1,1.2,9,14),0x1a1a1a,0,9,-3.5); part(g,new THREE.CylinderGeometry(1.15,1.15,0.6,14),0xd8d8d0,0,12.4,-3.5);
+  for(const sd of [-1,1]){ const wh=grp(); for(let k=0;k<10;k++){ const p=part(wh,B(0.4,7.6,1.4),0x3a2a22,0,0,0); p.rotation.x=k/10*Math.PI; } const rim=new THREE.TorusGeometry(3.8,0.25,6,20); rim.rotateY(Math.PI/2); part(wh,rim,0x3a2a22,0,0,0); wh.position.set(sd*5.4,2.6,-3.5); g.add(wh);
+    const cov=new THREE.CylinderGeometry(4.6,4.6,1.9,20,1,false,0,Math.PI); cov.rotateZ(Math.PI/2); cov.rotateX(Math.PI/2); part(g,cov,hull,sd*5.4,2.8,-3.5); }
+  const fl=part(g,B(0.1,1.6,2.6),0xffffff,0,22,10.6); part(g,B(0.12,0.7,1.1),0x203a7a,0,22.4,10.1);
+  g.position.set(x,0,z); g.rotation.y=ry||0; scene.add(g); return g; }
+function lmShimoda(s){ // 下田：港に浮かぶ外輪の黒船。ペリーロード：小川沿いの柳並木、石だたみ、なまこ壁の建物、ガス灯
+  let bx=s.lx, bz=s.lz, ba=0; for(let r=20;r<200;r+=10){ let ok=false; for(let a=0;a<12;a++){ const x=s.lx+Math.cos(a)*r, z=s.lz+Math.sin(a)*r; if(G.terrainH(x,z)<-3){ bx=x; bz=z; ba=a; ok=true; break; } } if(ok) break; } blackShip2(bx,bz,0.8);
+  const g=grp(); for(let i=0;i<6;i++) kura(g,6,5,4.5,-15+i*6.5,-3,0,true);
+  part(g,B(44,0.3,3.4),0xa8a29a,0,0.15,2.4); for(let i=0;i<22;i++) part(g,B(1.9,0.05,1.5),i%2?0x9a948c:0xb2aca2,-21+i*2,0.33,2.4+(i%3-1)*0.6); // 石だたみ
+  part(g,B(44,0.4,4.2),0x8a8478,0,-0.1,6.4); part(g,B(43,0.12,3.0),0x4f8fa0,0,0.05,6.4); for(const sd of [-1,1]) part(g,B(44,0.9,0.5),0x9a948a,0,0.2,6.4+sd*1.75); // 平滑川
+  for(const xx of [-8,9]){ part(g,B(3,0.5,4.6),0x9a948a,xx,0.7,6.4); for(const sd of [-1,1]) part(g,B(0.3,0.6,4.6),0x9a948a,xx+sd*1.4,1.2,6.4); }
+  for(let i=0;i<6;i++) willow(g,-18+i*7.4,9.2,1.1,0);
+  for(let i=0;i<4;i++){ const x=-16+i*10.5; part(g,new THREE.CylinderGeometry(0.1,0.14,4,6),0x1e1e1e,x,2,4.2); part(g,B(0.7,0.9,0.7),0xfff0b0,x,4.3,4.2,0,{emissive:0x553300}); part(g,new THREE.ConeGeometry(0.6,0.5,4),0x1e1e1e,x,5,4.2); }
+  place(g,s,0.2); sigA(s,40,5,7,0.2,0,-3); monAt(s,at(s,0.2)(0,15)); }
+function lmIrozaki(s){ // 石廊崎：伊豆の最南端。白い灯台、海岸線に高い崖、崖の途中に埋まるように建つ石室神社、先端の熊野神社
+  const r=seaRot(s), p=at(s,r); const g=grp(); const RC=0x8a7c66;
+  part(g,new THREE.CylinderGeometry(4,4.4,1.2,20),0xe0dad0,0,0.6,0); part(g,new THREE.CylinderGeometry(2.2,3,13,20),0xffffff,0,7.7,0); part(g,new THREE.CylinderGeometry(3.2,3.2,0.5,20),0x3a4048,0,14.4,0); part(g,new THREE.CylinderGeometry(1.7,1.7,2.4,14),0xfff2a8,0,15.8,0,0,{emissive:0x886600,transparent:true,opacity:0.85}); part(g,new THREE.SphereGeometry(1.9,14,7,0,Math.PI*2,0,Math.PI/2),0x3a4a44,0,17,0); hall(g,5,4,2.6,0xffffff,0x5a6a6e,6,0,0);
+  place(g,s,r); solid(s,8,8,18,r); monAt(s,p(-14,-12));
+  POSTFIT.push(()=>{ const c=coastPt(s,r); if(!c) return; const ox=c.x-Math.sin(r)*4, oz=c.z-Math.cos(r)*4, ly=Math.max(0,G.terrainH(ox,oz)); const o={lx:ox,lz:oz,ly:ly+0.2}; const h=grp(); place(h,o,r); const wy=0.05-h.position.y, tp=2.4;
+    const wp=at(o,r); for(let i=0;i<10;i++){ const x=-16+i*3.6, z=2+hsh(i)*3; if(!offRoad(...wp(x,z),3)) continue; const sy=(tp-wy+4)/1.85; rk(h,x,wy-4,z,3.8,sy*(0.85+hsh(i+5)*0.25),4,RC,191+i,{strata:6,rough:0.2}); }
+    for(let i=0;i<6;i++) if(offRoad(...wp(-9+i*3.8,9),3)) rk(h,-9+i*3.8,wy-4,9+hsh(i)*2,3.2,(-wy+5)/1.85*(0.6+hsh(i)*0.3),3,0x6e6252,201+i,{strata:5,rough:0.25});
+    const my=wy+(tp-wy)*0.45; const sm=grp(); shaden(sm,4.6,3.2,2.6,0xc8402e,0x3a3f45,0,0,0,0); sm.position.set(2,my,6.8); h.add(sm); part(h,B(6,0.4,3.8),0x9a8a72,2,my+0.2,6.8); rk(h,2,my+3,5.2,4.2,2.6,2.2,RC,211,{strata:4}); for(let i=0;i<8;i++) part(h,B(1.4,0.3,0.9),0xb9b2a4,-3.2,tp-i*((tp-my)/8),1+i*0.7);
+    const kn=grp(); part(kn,B(1.6,1.4,1.4),0xc8402e,0,0.7,0); croof(kn,2.4,2.2,0.8,0x3a3f45,0,1.4,0,0,0.14); const tipY=wy+(-wy+5)/1.85*1.6; kn.position.set(9,Math.max(tipY,wy+2),10.5); h.add(kn); }); }
 function lmDogashima(s){ rocks(s); // 白っぽい凝灰岩の島々（松が生える）と天窓洞の穴の島
   let best=null; for(let r=20;r<=220&&!best;r+=10){ for(let a=0;a<24;a++){ const t=a/24*Math.PI*2, x=s.lx+Math.cos(t)*r, z=s.lz+Math.sin(t)*r; if(G.terrainH(x,z)<-3&&G.coastDist(x,z)<-14){ best=[x,z]; break; } } }
   if(best){ const g=grp(); part(g,new THREE.DodecahedronGeometry(1,0),0xd8d2c0,0,4,0,0,{flatShading:true}).scale.set(9,9,7); part(g,new THREE.CylinderGeometry(2.4,2.4,10,12),0x1c2a34,0,5,0).rotation.x=Math.PI/2; part(g,new THREE.SphereGeometry(4,8,6,0,Math.PI*2,0,Math.PI/2),0x3f7a34,0,11,0,0,{flatShading:true}); addAt(g,best[0]+18,best[1]-10,0); }
   monument(s); }
-function lmNamako(s){ // 松崎のなまこ壁通り：白黒の格子の蔵が並ぶ
-  const g=grp(); for(let i=0;i<5;i++){ kura(g,7,6,5.5,-16+i*8,-4,0,true); kura(g,7,6,5.5,-16+i*8,6,0,true); } part(g,B(44,0.3,3),0x9a948a,0,0.15,1); place(g,s,0.3); sigA(s,40,6,8,0.3,0,-4); sigA(s,40,6,8,0.3,0,6); monAt(s,at(s,0.3)(-26,0)); }
-function lmShuzenji(s){ // 修善寺：修禅寺の本堂、桂川の赤い橋と独鈷の湯、竹林の小径
+function coastLat(s,r,a){ const ox=Math.cos(r)*a, oz=-Math.sin(r)*a; for(let d=-30;d<120;d+=1.5){ const x=s.lx+ox+Math.sin(r)*d, z=s.lz+oz+Math.cos(r)*d; if(G.terrainH(x,z)<0.4) return {x,z}; } return null; } // 名所から横に a ずれた線で海へ進み、最初の海岸点
+
+function lmNamako(s){ // 松崎のなまこ壁通り：ゆるく曲がる石畳の通りに、なまこ壁の蔵と黒い板張りの町家、なまこ壁の塀が並ぶ。通りの端に川と柳
+  const g=grp(); const zc=x=>0.012*x*x-3, ang=x=>Math.atan(0.024*x);
+  for(let x=-24;x<=24;x+=3){ part(g,B(3.2,0.3,4.4),0xa8a296,x,0.15,zc(x),-ang(x)); }
+  const put=(x,side,type,i)=>{ const a=-ang(x), nz=Math.cos(a), nx=Math.sin(a); const px=x+side*nx*-6.2*-1, pz=zc(x)+side*6.2; const h=grp(); h.position.set(x-side*Math.sin(a)*0,0,zc(x)+side*6.2); h.rotation.y=a; g.add(h);
+    if(type===0){ kura(h,6.5,6,5.6,0,0,0,true); }
+    else if(type===1){ part(h,B(6.5,5,6),0x4a3628,0,2.5,0); for(let k=0;k<12;k++) part(h,B(0.12,1.8,0.1),0xe8dcc0,-2.9+k*0.53,1.2,-side*3.03); part(h,B(6.7,0.25,6.2),0x3a2a1e,0,2.6,0); hipRoof(h,7.6,7,2.6,0x3a3d42,0,5+1.3,0); }
+    else { const w=new THREE.Mesh(B(6.5,2.6,0.7),new THREE.MeshLambertMaterial({map:namakoTex()})); w.position.set(0,1.3,-side*2.4); h.add(w); part(h,B(6.9,0.5,1.1),0x3a3d42,0,2.85,-side*2.4); part(h,B(5,3.6,4),0xf6f3ea,0,1.8,0.6*side); hipRoof(h,6,5,2,0x3a3d42,0,3.6+1,0.6*side); } };
+  [[-20,0],[-13,1],[-6,0],[1,2],[8,0],[15,1],[21,0]].forEach(([x,t],i)=>put(x,1,t,i)); [[-19,1],[-12,0],[-5,2],[2,0],[9,1],[16,0]].forEach(([x,t],i)=>put(x,-1,t,i));
+  part(g,B(4,0.12,26),0x4f8fa8,29,0.35,0); part(g,B(5,0.5,3.4),0x8a7a62,29,0.9,zc(24)); for(const z of [-9,-3,6,10]) willow(g,33,z,1);
+  place(g,s,0.3); sigA(s,44,6,8,0.3,0,-6); sigA(s,44,6,8,0.3,0,6); monAt(s,at(s,0.3)(-30,0)); }
+function lmShuzenji(s){ // 修善寺：修禅寺の本堂、桂川の赤い橋と独鈷の湯、竹林の小径。寺のまわりには高い建物を建てない
+  KEEPCLEAR.push([s.lx,s.lz,26]);
   const g=grp(); plaza(g,28,22,0xd8cdb8); hondo(g,14,10,5,0,0.6,-4,0); place(g,s,0.5); const p=at(s,0.5);
-  const br=grp(); part(br,B(3,0.5,12),0xc8402e,0,1.5,0); for(const sd of [-1,1]) part(br,B(0.25,0.9,12),0xc8402e,sd*1.4,2.1,0); addAt(br,...p(0,20),null,0.5); const bb=grp(); for(let i=0;i<40;i++){ const m=part(bb,new THREE.CylinderGeometry(0.18,0.2,11,5),0x7aa84a,(i%2?3:-3)+Math.sin(i)*0.6,5.5,-18+i*0.9); } addAt(bb,...p(-24,0),null,0.5);
+  POSTFIT.push(()=>tokkonoyu(s)); const bb=grp(); for(let i=0;i<40;i++){ const m=part(bb,new THREE.CylinderGeometry(0.18,0.2,11,5),0x7aa84a,(i%2?3:-3)+Math.sin(i)*0.6,5.5,-18+i*0.9); } addAt(bb,...p(-24,0),null,0.5);
   sigA(s,14,10,11,0.5,0,-4); monAt(s,p(18,12)); }
 function lmTanna(s){ // 丹那盆地の牧場：赤い牛舎とサイロ、柵と牛
   const g=grp(); part(g,B(36,0.3,28),0x8cc05c,0,0.15,0); part(g,B(14,6,8),0xb8402e,-8,3,-6); const rf=new THREE.CylinderGeometry(4.6,4.6,14.4,3,1,false); rf.rotateZ(Math.PI/2); rf.rotateX(Math.PI/6); part(g,rf,0x6a6e72,-8,7.2,-6);
@@ -3397,7 +3708,16 @@ function lmTanna(s){ // 丹那盆地の牧場：赤い牛舎とサイロ、柵�
   for(let i=0;i<9;i++){ part(g,B(0.25,1.4,0.25),0xf2f0ea,-16+i*4,0.7,10); } part(g,B(32,0.2,0.15),0xf2f0ea,0,1.2,10);
   for(let i=0;i<6;i++){ const c=grp(); part(c,B(1.4,1.2,2.6),i%2?0xf4f2ea:0x2a2a2a,0,1.4,0); part(c,B(0.8,0.8,1),0xe8e2d8,0,1.7,1.6); g.add(c); c.position.set(-10+i*4,0,4+(i%2)*2); c.rotation.y=i; }
   place(g,s,0.2); sigA(s,14,8,10,0.2,-8,-6); monAt(s,at(s,0.2)(16,14)); }
-function lmSekisho(s){ sekisho(s); const p=at(s,0.1); for(let i=0;i<4;i++) pineTree(...p(-16+i*10,-14),6); monAt(s,p(18,12)); }
+function lmSekisho(s){ // 新居関所：瓦屋根の長い面番所（開け放した座敷）、前の白砂と木の柵、大御門、浜名湖側の石積みの舟着場と和船
+  const g=grp(); const WD=0x5a3a24, RF=0x4a4e54, WL=0xf3efe6; part(g,B(26,0.6,22),0xd8cfbe,0,0.3,0);
+  part(g,B(20,1,8),0x8a7a62,0,0.6+0.5,-5); part(g,B(19.6,0.15,7.6),0xc8b878,0,0.6+1.08,-5); part(g,B(20,4,0.5),WL,0,0.6+3,-8.8); for(const sx of [-9.8,9.8]) part(g,B(0.5,4,8),WL,sx,0.6+3,-5);
+  for(let i=0;i<=8;i++) part(g,B(0.45,4,0.45),WD,-9.6+i*2.4,0.6+3,-1.2); part(g,B(20.4,0.5,0.6),WD,0,0.6+5,-1.2); hipRoof(g,22.6,10.6,3.4,RF,0,0.6+5+1.7,-5);
+  for(let i=0;i<3;i++) part(g,B(1.6,0.9,1),0x7a2e22,-3+i*3,0.6+1.5,-6.5);
+  for(let i=0;i<12;i++) part(g,B(0.18,1.2,0.18),WD,-11+i*2,0.6+0.6,4); part(g,B(22,0.14,0.14),WD,0,0.6+1.1,4); part(g,B(22,0.14,0.14),WD,0,0.6+0.5,4);
+  { const m=grp(); m.position.set(-9,0.6,9); g.add(m); for(const sd of [-1,1]) part(m,B(0.8,5,0.8),WD,sd*2.6,2.5,0); part(m,B(6.6,0.6,0.7),WD,0,4.6,0); croof(m,7.6,3.2,1.4,RF,0,5,0,0,0.14); for(const sd of [-1,1]) part(m,B(2.2,3.6,0.25),0x6e4a2e,sd*1.25,1.8,0.5); }
+  { const ch=grp(); ch.position.set(7,0,9); g.add(ch); part(ch,B(6,0.9,9),0x9a958c,0,0.45,0); part(ch,B(4.4,0.1,8.6),0x4f8fa8,0,0.86,0.6); const bt=grp(); part(bt,B(1.4,0.5,5),0x7a5a3a,0,0.25,0); const bw=new THREE.ConeGeometry(0.7,1.4,4); bw.rotateX(Math.PI/2); bw.rotateZ(Math.PI/4); bw.scale(1,0.4,1); part(bt,bw,0x7a5a3a,0,0.3,3.1); part(bt,B(1.2,0.6,1.6),0xd8cdb0,0,0.75,-0.8); bt.position.set(0,0.95,1.2); ch.add(bt); }
+  for(const [x,z] of [[-12,-11],[12,-11],[-12,6]]) pineMini(g,x,0.6,z,1.2);
+  place(g,s,0.1); solid(s,20,8,9,0.1,0,-5); }
 
 
 // ---- 大きなサービスエリア（高速の脇に大駐車場と商業棟。富士川SAは観覧車つき） ----
@@ -3585,7 +3905,7 @@ function buildSawayaka(){ for(const [la,lo] of SAWAYAKA){ const p=G.ll(la,lo); i
 
 
 // ===== 作り込みモデルと道路の干渉チェック（道路にかかったら敷地ごと最小限ずらす／小物は撤去） =====
-const FOLLOW={'静岡県庁':'駿府城'}; const BIGN={'駿府城':56,'富士急':70,'御殿場アウトレット':50}; const EMB=[]; const FIT=[]; const FITLOG=[]; const LMBT=[]; const WETN=new Set(['浜名湖・弁天島','堂ヶ島','蓬莱橋','三保の松原','石廊崎','清水港','五竜の滝','柿田川湧水','焼津','沼津','下田','大室山','黄金崎（馬ロック）','雲見海岸','浮島海岸','大田子海岸','恋人岬','戸田・御浜岬','大瀬崎','伊豆三津シーパラダイス','城ヶ崎海岸','爪木崎','白濱神社','龍宮窟','弓ヶ浜','初島','浄蓮の滝','河津七滝ループ橋','旧天城トンネル','一碧湖']);
+const FOLLOW={'静岡県庁':'駿府城'}; const NOFIT=new Set(['大室山','寸又峡','富士山頂','三保の松原','浜名湖・弁天島','伊豆シャボテン動物公園','日本平・久能山','修善寺','掛川城','蓬莱橋','袋井','遠江国分寺跡','小山城','田子の浦','稲取','恋人岬','戸田・御浜岬','弓ヶ浜']); /* 山の地形そのものが名所：模型を縮めたり動かしたりせず、地面に沿わせて置く */ const POSTFIT=[]; const KEEPCLEAR=[]; /* 名所の地形の上には街の建物を建てない [x,z,半径] */ /* 配置が決まった後に置く物（湖の中の鳥居など） */ const BIGN={'駿府城':56,'富士急':70,'御殿場アウトレット':50}; const EMB=[]; const FIT=[]; const FITLOG=[]; const LMBT=[]; const WETN=new Set(['浜名湖・弁天島','堂ヶ島','蓬莱橋','三保の松原','石廊崎','清水港','五竜の滝','柿田川湧水','焼津','沼津','下田','大室山','黄金崎（馬ロック）','雲見海岸','浮島海岸','大田子海岸','恋人岬','戸田・御浜岬','大瀬崎','伊豆三津シーパラダイス','城ヶ崎海岸','爪木崎','白濱神社','龍宮窟','弓ヶ浜','初島','浄蓮の滝','河津七滝ループ橋','旧天城トンネル','一碧湖']);
 // 縮尺変更（SCALE2）：名所・店などを、地面の基準点を中心にまとめて縮める
 const LMS=0.12; const _sb=new THREE.Box3(), _sv=new THREE.Vector3();
 function scaleAbout(o,px,py,pz,k){ o.position.set(px+(o.position.x-px)*k,py+(o.position.y-py)*k,pz+(o.position.z-pz)*k); o.scale.multiplyScalar(k); o.updateMatrixWorld(true); }
@@ -3609,12 +3929,12 @@ function rotObj(o,a,cx,cz){ const c=Math.cos(a), s=Math.sin(a), x=o.position.x-c
 function fitAllClear(){ let moved=0, removed=0;
   FIT.forEach((u,i)=>u.key=i);
   if(window.FIT_BAKE&&window.FIT_BAKE.length===FIT.length&&window.FIT_BAKE.every((b,i)=>b.n===FIT[i].name)){ // 配置は事前計算済み：計算せずにそのまま当てはめる（読み込みを速く）
-    for(const u of FIT){ const b=window.FIT_BAKE[u.key]; if(!b.tf){ continue; } u.tf=b.tf; u.base=b.base; u.sc=b.sc;
+    for(const u of FIT){ const b=window.FIT_BAKE[u.key]; if(!b.tf||NOFIT.has(u.name)){ continue; } u.tf=b.tf; u.base=b.base; u.sc=b.sc;
       for(const op of b.tf){ for(const o of u.objs){ if(op[0]==='r'){ rotObj(o,op[1],op[2],op[3]); } else if(op[0]==='s'){ o.position.x=op[2]+(o.position.x-op[2])*op[1]; o.position.z=op[3]+(o.position.z-op[3])*op[1]; o.position.y=op[4]+(o.position.y-op[4])*op[1]; o.scale.multiplyScalar(op[1]); } else { o.position.x+=op[1]; o.position.z+=op[2]; o.position.y+=op[3]; } o.updateMatrixWorld(true); } }
       u.cx=b.cx; u.cz=b.cz; u.nx=b.nx; u.nz=b.nz; u.ny=b.ny; for(const p of fitSamples(u.objs)) OCC.add(ok_(p.x,p.z)); FITLOG.push([u.name+(u.sc&&u.sc!==1?'×'+u.sc:''),Math.round(u.cx),Math.round(u.cz),0,Math.round(Math.hypot((u.nx||u.cx)-u.cx,(u.nz||u.cz)-u.cz)),0]); }
   } else {
   for(const u of FIT) u.np=u.objs.length?fitSamples(u.objs).length:0; FIT.sort((a,b)=>b.np-a.np); // 大きい名所から実際の位置に置き、後の物は避ける
-  for(const u of FIT){ if(!u.objs.length) continue;
+  for(const u of FIT){ if(!u.objs.length||NOFIT.has(u.name)) continue;
     const lead=FOLLOW[u.name]&&FIT.find(q=>q.name===FOLLOW[u.name]&&q.nx!=null); if(lead){ const dx=lead.nx-lead.cx, dz=lead.nz-lead.cz; if(dx||dz){ const dy=gy(u.cx+dx,u.cz+dz)-gy(u.cx,u.cz); u.tf=[['t',dx,dz,dy]]; for(const o of u.objs){ o.position.x+=dx; o.position.z+=dz; o.position.y+=dy; o.updateMatrixWorld(true); } u.cx+=dx; u.cz+=dz; } } // 県庁は駿府城と並びを保つ
     const pts=fitSamples(u.objs); if(!pts.length) continue; const base=gy(u.cx,u.cz); u.base=base;
     const WET0=WETN.has(u.name)||u.name==='SA'; let SUB=null;
@@ -3686,16 +4006,16 @@ function clearUnderFacilities(){ // 敷地（舗装・芝生・盛り土を含�
   for(const u of FIT){ if(!u.objs.length) continue; for(const p of fitSamples(u.objs,0)) for(let dx=-1;dx<=1;dx++) for(let dz=-1;dz<=1;dz++) occ.add(K(p.x+dx*C,p.z+dz*C)); }
   for(const e of EMB) for(let dx=-1;dx<=1;dx++) for(let dz=-1;dz<=1;dz++) occ.add(K(e[0]+dx*C,e[1]+dz*C)); // 盛り土の上にも家を建てない
   const hitRect=(x,z,w,d,rot)=>{ const c=Math.cos(rot||0), s=Math.sin(rot||0); const nx=Math.max(1,Math.ceil(w/C)), nz=Math.max(1,Math.ceil(d/C)); for(let i=0;i<=nx;i++) for(let k=0;k<=nz;k++){ const lx=-w/2+w*i/nx, lz=-d/2+d*k/nz; if(occ.has(K(x+lx*c+lz*s,z-lx*s+lz*c))) return true; } return false; };
-  const n0=G.TOWN.length, t0=G.TREES.length; G.TOWN=G.TOWN.filter(t=>!hitRect(t.x,t.z,(t.w||2)+0.6,(t.d||2)+0.6,t.rot)); G.TREES=G.TREES.filter(t=>!hitRect(t.x,t.z,2.4,2.4,0));
+  const n0=G.TOWN.length, t0=G.TREES.length; G.TOWN=G.TOWN.filter(t=>!hitRect(t.x,t.z,(t.w||2)+0.6,(t.d||2)+0.6,t.rot)&&!KEEPCLEAR.some(c=>Math.hypot(t.x-c[0],t.z-c[1])<c[2])); G.TREES=G.TREES.filter(t=>!hitRect(t.x,t.z,2.4,2.4,0)&&!KEEPCLEAR.some(c=>Math.hypot(t.x-c[0],t.z-c[1])<c[2]));
   for(const nm of ['POLES','VEND','WIND']) if(Array.isArray(G[nm])) G[nm]=G[nm].filter(p=>!hitRect(p.x,p.z,2,2,0));
   if(Array.isArray(G.FACT)) G.FACT=G.FACT.filter(f=>!hitRect(f.x,f.z,f.w||20,f.d||20,f.rot||0));
   window.__OCCF=occ; console.log('clearUnder town',n0-G.TOWN.length,'trees',t0-G.TREES.length); }
 function buildLandmarks2(){
-  const byN=n=>G.SPOTS.find(s=>s.name===n); const done=new Set(); const use=(n,f)=>{ const s=byN(n); if(!s) return; done.add(n); const n0=scene.children.length, l0=LMB.length; try{ f(s); }catch(e){ console.error('landmark',n,e); } shrinkSet(scene.children.slice(n0),LMB.slice(l0),[s.lx,s.lz]); FIT.push({name:n,objs:scene.children.slice(n0),cx:s.lx,cz:s.lz,lmb:LMB.slice(l0),spot:s}); };
+  const byN=n=>G.SPOTS.find(s=>s.name===n); const done=new Set(); const use=(n,f)=>{ const s=byN(n); if(!s) return; done.add(n); const n0=scene.children.length, l0=LMB.length, p0=POSTFIT.length, k0=KEEPCLEAR.length; try{ f(s); }catch(e){ console.error('landmark',n,e); } shrinkSet(scene.children.slice(n0),LMB.slice(l0),[s.lx,s.lz]); for(let i=p0;i<POSTFIT.length;i++) POSTFIT[i].sp=[s.lx,s.lz]; if(window.SCALE2) for(let i=k0;i<KEEPCLEAR.length;i++){ const c=KEEPCLEAR[i]; c[0]=s.lx+(c[0]-s.lx)*LMS; c[1]=s.lz+(c[1]-s.lz)*LMS; c[2]*=LMS; } FIT.push({name:n,objs:scene.children.slice(n0),cx:s.lx,cz:s.lz,lmb:LMB.slice(l0),spot:s}); };
   use('浜名湖・弁天島',lmBenten); use('新居関所',lmSekisho); use('掛川城',lmKakegawa); use('袋井',lmFukuroi); use('遠江国分寺跡',lmKokubunji); use('小國神社',lmOguni); use('御前崎',lmOmaezaki);
   use('菊川の茶畑',s=>lmTeaHill(s,false)); use('牧之原台地',s=>lmTeaHill(s,true)); use('浜松',actTower); use('静岡県庁',govOffice);
   use('駿府城',lmSunpu); use('日本平・久能山',lmNihondaira); use('清水港',lmShimizuPort); use('三保の松原',lmMiho); use('由比',lmYui); use('焼津',lmYaizu); use('蓬莱橋',s=>{ hoorai(s); monument(s); });
-  use('寸又峡',lmSumata); use('蓮華寺池公園',lmRengeji); use('小山城',s=>{ castle(s,0.7); monAt(s,at(s,0.3)(-20,16)); });
+  use('寸又峡',lmSumata); use('蓮華寺池公園',lmRengeji); use('小山城',lmKoyama);
   use('富士宮',lmSengen); use('富士山頂',lmFujiTop); use('田子の浦',lmTagonoura); use('沼津',lmNumazu); use('三島',lmMishima); use('柿田川湧水',lmKakita); use('五竜の滝',lmGoryu); use('クレマチスの丘',lmClematis); use('御殿場アウトレット',lmOutlet); use('足柄峠',lmAshigara);
   use('熱海',lmAtami); use('大室山',lmOmuro); use('稲取',lmInatori); use('河津桜並木',lmKawazu); use('下田',lmShimoda); use('石廊崎',lmIrozaki); use('堂ヶ島',lmDogashima2); use('なまこ壁通り',lmNamako); use('修善寺',lmShuzenji); use('韮山反射炉',s=>{ reflector(s); monAt(s,at(s,0.2)(0,14)); }); use('丹那の牧場',lmTanna);
   buildIzu(use);
@@ -4574,7 +4894,7 @@ function loop(){
       if(P.mode==='land'&&P.grounded&&P.boost>0.6&&Math.random()<0.4) burst(P.x-Math.sin(P.yaw)*3,P.y+0.5,P.z-Math.cos(P.yaw)*3,1,{color:0xe6d6b0,size:2.5,speed:3,life:0.6,grav:-2,grow:1});
       if(P.wallRun>0) P.wallRun-=dt; else P.wallRun=0;
       collideDest(); checkWorld(dt); updateCamera(dt); }
-    autoQuality(dt); tutUpdate(dt); updateProjs(dt); if(MGA) updateMapG(dt); for(const t of WFALLS) t.offset.y-=dt*1.2; updateParts(dt); updateShock(dt); updateTraffic(dt); updateInvaders(dt); updateSmoke(dt,t); updateAir(dt); for(const w of WHEELS) w.rotation.z+=dt*0.08; updateDest(dt); updateBlds(dt); updateChar(dt); updateReticle(); polishUpdate(dt,t);
+    autoQuality(dt); tutUpdate(dt); updateProjs(dt); if(MGA) updateMapG(dt); for(const t of WFALLS) t.offset.y-=dt*1.2; for(const o of SPIN) o.rotation.z+=dt*(o.userData.spd||1.5); updateParts(dt); updateShock(dt); updateTraffic(dt); updateInvaders(dt); updateSmoke(dt,t); updateAir(dt); for(const w of WHEELS) w.rotation.z+=dt*0.08; updateDest(dt); updateBlds(dt); updateChar(dt); updateReticle(); polishUpdate(dt,t);
     spotObjs.forEach((o,i)=>{ o.em.position.y=20+Math.sin(t*2+i)*1.5; const md=o.em.userData.model; if(md){ md.position.y=17+Math.sin(t*2+i)*1.5; md.rotation.y=t*0.8+i; } const sp=G.SPOTS[i]; const d=Math.hypot(P.x-sp.x,P.z-sp.z); const op=clamp((d-25)/70,0.12,1); o.em.material.opacity=op*0.95; o.lb.material.opacity=op; o.pil.material.opacity=0.3*op; }); winds.forEach((h,i)=>{ h.rotation.z=t*1.2+i; });
     if(Math.floor(t*4)%2===0) mikans.forEach((k,i)=>{ if(k.alive) k.s.position.y=k.m.y+Math.sin(t*3+i)*0.6; });
     rawWin*=Math.exp(-dt/30); szFat=Math.max(0,szFat-dt*(G.inSZ(P.x,P.z)?0.12:0.6)); rkT+=dt; todoT-=dt; if(todoT<=0){ todoT=0.5; updateTodo(); } if(rkT>1){ rkT=0; hudRank(); }
@@ -4790,22 +5110,39 @@ function lmOtago(s){ // 大田子海岸：夕日と田子島の群島
   const r=seaRot(s), p=at(s,r); [[0,40,9,8,7],[-16,34,5,6,4],[14,48,4,5,4],[24,36,3,4,3],[-28,46,4,4,4]].forEach((q,i)=>{ const t=toSea(...p(q[0],q[1]),50); if(t) seaStack(t[0],t[1],q[2],q[3],q[4],i%2?TUFF:0xc8b890,90+i,{strata:4,pines:i===0?5:2}); });
   const dk=grp(); part(dk,B(14,0.5,5),0x8a6a4a,0,2.5,0); part(dk,B(14,1,0.15),0x6a4a30,0,3.3,2.4); for(let i=0;i<4;i++) part(dk,B(1.6,0.5,0.6),0x8a6a4a,-5+i*3.3,3,0); place(dk,{lx:p(0,8)[0],lz:p(0,8)[1]},r); monAt(s,p(-14,-6)); }
 // --- 西伊豆・中伊豆 ---
-function lmKoibito(s){ const r=seaRot(s), p=at(s,r); const g=grp(); for(let i=0;i<10;i++){ part(g,B(3,0.4,4),0x9a7a5a,Math.sin(i*0.4)*3,3+i*0.1,i*4); part(g,B(0.2,1.2,4),0x6a4a30,Math.sin(i*0.4)*3+1.5,3.7+i*0.1,i*4); }
-  const bf=grp(); part(bf,B(0.4,6,0.4),0xc8a040,-2,3,0); part(bf,B(0.4,6,0.4),0xc8a040,2,3,0); part(bf,B(5,0.4,0.6),0xc8a040,0,6,0); part(bf,new THREE.CylinderGeometry(0.4,1.1,1.6,14,1,true),0xffd34a,0,4.8,0,0,{side:THREE.DoubleSide,emissive:0x664400}); bf.position.set(Math.sin(4)*3,4,40); g.add(bf);
-  const hs=new THREE.Shape(); hs.moveTo(0,0); hs.bezierCurveTo(-2,2,-3,-1,0,-3); hs.bezierCurveTo(3,-1,2,2,0,0); const ht=new THREE.Mesh(new THREE.ExtrudeGeometry(hs,{depth:0.3,bevelEnabled:false}),M(0xff6a8a)); ht.position.set(-3,9,30); ht.rotation.z=Math.PI; g.add(ht); place(g,s,r); monAt(s,p(-10,-8)); }
-function lmToi(s){ // 土肥金山
-  const g=grp(); rk(g,0,-2,-14,16,10,8,0x6a7a4a,101,{rough:0.2}); part(g,new THREE.CylinderGeometry(3,3,6,16,1,true,0,Math.PI),0x8a8478,0,0,-6,0,{side:THREE.DoubleSide}).rotation.x=Math.PI/2; part(g,new THREE.CircleGeometry(2.8,16,0,Math.PI),0x111111,0,0.01,-8.9);
-  for(let i=0;i<3;i++){ kura(g,7,6,5,-12+i*12,6,0,false); } part(g,B(30,0.5,4),0x9a948a,0,0.25,12);
-  const gb=new THREE.Mesh(new THREE.BoxGeometry(3,1.4,1.6),new THREE.MeshLambertMaterial({color:0xffd34a,emissive:0x664400})); gb.position.set(0,2,16); g.add(gb); part(g,B(5,1.2,3),0x3a2a1e,0,0.6,16); waterPatch(...at(s,0)(14,18),4,0.6,0x7ab0c0);
-  place(g,s,0); sigA(s,34,30,10,0); monAt(s,at(s,0)(-18,18)); }
-function lmHeda(s){ // 戸田・御浜岬：かぎ状の砂州と松並木、諸口神社
-  const r=seaRot(s), p=at(s,r); const g=grp(); for(let i=0;i<14;i++){ const a=i/13*Math.PI*0.9; const x=Math.sin(a)*24-8, z=Math.cos(a)*-24+24; part(g,B(7,0.6,6),0xe8dcb8,x,0.3,z,a); if(i%2) pineMini(g,x,0.6,z,1.1); }
-  torii2(...p(14,30),0.7,0xd0482c,r+Math.PI/2,0.6); shaden(g,4,3,2.6,0xd0482c,0x3a3f45,12,0.6,22,Math.PI/2); place(g,s,r);
-  const cr=grp(); part(cr,new THREE.SphereGeometry(2,12,8).scale(1.4,0.6,1.2),0xd8501e,0,2.5,0); for(let i=0;i<8;i++){ const a=(i<4?-1:1)*(0.5+(i%4)*0.35); const lg=part(cr,new THREE.CylinderGeometry(0.15,0.12,7,5),0xe06a30,Math.sin(a)*4.5,2.4,Math.cos(a)*1.5); lg.rotation.z=(i<4?1:-1)*1.1; lg.rotation.y=a; } const cp=p(-14,-8); addAt(cr,cp[0],cp[1]); monAt(s,p(-24,-4)); }
-function lmOse(s){ // 大瀬崎：ビャクシン樹林・神池・引手力命神社
-  const r=seaRot(s), p=at(s,r); const g=grp(); for(let i=0;i<28;i++){ const a=hsh(i)*6.28, rr=4+hsh(i+9)*14; const x=Math.cos(a)*rr, z=Math.sin(a)*rr+20; part(g,new THREE.CylinderGeometry(0.4,0.6,3,5),0x5a3c28,x,1.5,z); part(g,rockGeo(i,1,0.3),0x2f5a2c,x,4.5,z,0,{flatShading:true}).scale.set(2.6,2,2.6); }
-  const pond=new THREE.Mesh(new THREE.CircleGeometry(6,20).rotateX(-Math.PI/2),M(0x4f8a8a)); pond.position.set(0,0.35,20); g.add(pond); shaden(g,5,4,3,0xd0482c,0x3a3f45,0,0.4,6,0); torii2(...p(0,-4),0.7,0xd0482c,r);
-  const lt=grp(); part(lt,new THREE.CylinderGeometry(1,1.3,8,12),0xffffff,0,4,0); part(lt,new THREE.CylinderGeometry(1.1,1.1,1.2,12),0xc8402e,0,8.6,0); lt.position.set(0,0,38); g.add(lt); place(g,s,r); monAt(s,p(-14,-6)); }
+function lmKoibito(s){ // 恋人岬：岬の先へ下る木の遊歩道、先端の展望デッキに金色の「ラブコールベル」、駿河湾越しの富士山
+  const r=seaRot(s); const c=coastPt(s,r,170); monAt(s,at(s,r)(-10,-8)); if(!c) return; const L=c.d+16; const nx=Math.sin(r), nz=Math.cos(r); let lastY=gy(s.lx,s.lz);
+  for(let d=0;d<L;d+=3){ const x=s.lx+nx*d, z=s.lz+nz*d; if(!offRoad(x,z,1.6)) continue; const th=G.terrainH(x,z); const y=th>0.5?gy(x,z):Math.max(2.2,lastY-0.6); if(th>0.5) lastY=y; else lastY=y; if(y-Math.max(th,-1)>1.2) for(const sd of [-1,1]){ const po=new THREE.Mesh(B(0.3,y-Math.max(th,-1.5)+0.5,0.3),M(0x5a4030)); po.position.set(x+Math.cos(r)*sd*1.1,(y+Math.max(th,-1.5))/2,z-Math.sin(r)*sd*1.1); scene.add(po); } const pl=new THREE.Mesh(B(2.6,0.3,3.1),M(0x9a7a5a)); pl.position.set(x,y+0.35,z); pl.rotation.y=r; scene.add(pl); for(const sd of [-1,1]){ const rl=new THREE.Mesh(B(0.15,0.9,3.1),M(0x6a4a30)); rl.position.set(x+Math.cos(r)*sd*1.3,y+0.9,z-Math.sin(r)*sd*1.3); rl.rotation.y=r; scene.add(rl); } }
+  const ex=s.lx+nx*L, ez=s.lz+nz*L; const ey=Math.max(2.2,G.terrainH(ex,ez)>0.5?gy(ex,ez):lastY); const g=grp(); for(const [x,z] of [[-3.6,2.6],[3.6,2.6],[-3.6,-2.6],[3.6,-2.6]]) part(g,B(0.4,ey+2,0.4),0x5a4030,x,-ey/2-0.5,z); part(g,B(8,0.5,6),0x9a7a5a,0,0.25,0); for(const [x,z] of [[-4,3],[4,3],[-4,-3],[4,-3]]) part(g,B(0.3,1,0.3),0x6a4a30,x,0.9,z); part(g,B(8,0.12,0.12),0x6a4a30,0,1.3,3); 
+  part(g,B(0.4,5,0.4),0xc8a040,-2,2.5,1); part(g,B(0.4,5,0.4),0xc8a040,2,2.5,1); part(g,B(5,0.4,0.6),0xc8a040,0,5,1); part(g,new THREE.CylinderGeometry(0.4,1,1.5,14,1,true),0xffd34a,0,3.9,1,0,{side:THREE.DoubleSide,emissive:0x664400}); part(g,new THREE.SphereGeometry(0.2,6,4),0xc8a040,0,3.1,1);
+  const hs=new THREE.Shape(); hs.moveTo(0,0); hs.bezierCurveTo(-1.2,1.2,-1.8,-0.6,0,-1.8); hs.bezierCurveTo(1.8,-0.6,1.2,1.2,0,0); const ht=new THREE.Mesh(new THREE.ExtrudeGeometry(hs,{depth:0.2,bevelEnabled:false}),M(0xff6a8a)); ht.position.set(0,7.3,1); ht.rotation.z=Math.PI; g.add(ht);
+  addAt(g,ex,ez,ey,r); LMB.push({x:ex,z:ez,y:ey,w:8,d:6,h:1,rot:r,deck:true}); }
+function lmToi(s){ // 土肥金山：金山の山肌にぽっかり開いた坑道の入口（木の枠と「金山」の額）、そこから出てくるトロッコの線路、白壁の黄金館と、ガラスケースに入った世界一の金塊
+  const g=grp(); rk(g,0,-2,-14,18,12,9,0x6a7a4a,101,{rough:0.2}); rk(g,-12,-2,-12,8,7,6,0x8a7a5a,105,{rough:0.3});
+  part(g,B(9,8,4),0x7a6a58,0,2.5,-6.5); part(g,B(5.4,5.6,1),0x0a0a0a,0,2.8,-4.6); for(const x of [-3,3]) part(g,B(0.8,6.4,0.8),0x6a4a2e,x,3.2,-4.2); part(g,B(7.6,0.9,1),0x6a4a2e,0,6.6,-4.2); part(g,B(3.2,1.2,0.2),0xf2e6c4,0,7.6,-4.1); part(g,B(2.4,0.5,0.1),0x2a1e16,0,7.6,-3.98);
+  for(const sd of [-1,1]) part(g,B(0.25,0.2,22),0x8a8a8a,sd*0.9,0.5,6); for(let i=0;i<11;i++) part(g,B(2.8,0.18,0.4),0x5a4030,0,0.4,-4+i*2);
+  for(const [z,ore] of [[0,1],[5,1],[10,0]]){ part(g,B(2.2,1.3,3),0x5a5048,0,1.4,z); if(ore) part(g,new THREE.IcosahedronGeometry(1,0),0xd8b040,0,2.2,z,0,{flatShading:true,emissive:0x332200}).scale.set(1,0.5,1.3); for(const sd of [-1,1]) for(const zz of [-1,1]) part(g,new THREE.CylinderGeometry(0.35,0.35,0.3,10).rotateZ(Math.PI/2),0x222222,sd*1.1,0.7,z+zz); }
+  part(g,B(16,7,9),0xf6f3ea,-15,3.5,8); part(g,B(17,0.6,10),0x3a3f45,-15,7.3,8); hipRoof(g,17,10,2.4,0x3a3f45,-15,7.6,8); part(g,B(6,2,0.2),0xd8a830,-15,5.6,12.6,0,{emissive:0x553300}); part(g,B(3,3.6,0.2),0x5a4030,-15,1.8,12.6);
+  part(g,B(5,1.4,3.4),0x2a2420,10,0.7,9); const gb=new THREE.Mesh(new THREE.BoxGeometry(3.6,1.6,2),new THREE.MeshLambertMaterial({color:0xffd34a,emissive:0x775500})); gb.position.set(10,2.2,9); g.add(gb); part(g,B(4.6,3.2,3),0xbfe0f0,10,3,9,0,{transparent:true,opacity:0.28});
+  for(let i=0;i<4;i++) part(g,B(1.4,0.9,0.9),0x6a3a1e,6+i*1.5,0.45,15).rotation.y=0; part(g,B(30,0.5,4),0x9a948a,0,0.25,17); waterPatch(...at(s,0)(16,18),3.5,0.6,0x7ab0c0);
+  place(g,s,0); sigA(s,34,30,10,0); monAt(s,at(s,0)(-20,20)); }
+function lmHeda(s){ // 戸田・御浜岬：海へ突き出して、かぎ形に曲がる細い砂州と松並木。先の方に諸口神社の赤い鳥居、港にタカアシガニ
+  const r=seaRot(s), p=at(s,r);
+  { const cr=grp(); part(cr,new THREE.SphereGeometry(2,12,8).scale(1.4,0.6,1.2),0xd8501e,0,2.5,0); for(let i=0;i<8;i++){ const a=(i<4?-1:1)*(0.5+(i%4)*0.35); const lg=part(cr,new THREE.CylinderGeometry(0.15,0.12,7,5),0xe06a30,Math.sin(a)*4.5,2.4,Math.cos(a)*1.5); lg.rotation.z=(i<4?1:-1)*1.1; lg.rotation.y=a; } const cp=p(-14,-8); if(offRoad(cp[0],cp[1],4)) addAt(cr,cp[0],cp[1]); } monAt(s,p(-24,-4));
+  POSTFIT.push(()=>{ const c=coastPt(s,r,170); if(!c) return; const path=(sg)=>{ const P=[]; let x=c.x, z=c.z, h=r; for(let i=0;i<48;i++){ if(i>10) h+=sg*0.055; x+=Math.sin(h)*2.2; z+=Math.cos(h)*2.2; P.push([x,z,h]); } return P; };
+    const A=path(1), Bp=path(-1); const P=Math.hypot(A[47][0]-s.lx,A[47][1]-s.lz)<Math.hypot(Bp[47][0]-s.lx,Bp[47][1]-s.lz)?A:Bp;
+    P.forEach(([x,z,h],i)=>{ if(G.terrainH(x,z)>0.3) return; const w=i<6?7:5.2-Math.min(1.6,i*0.02); const b=new THREE.Mesh(B(w,0.6,2.8),M(0xeadfbe)); b.position.set(x,0.25,z); b.rotation.y=h; scene.add(b); if(i%3===1&&i<44){ const g=grp(); pineMini(g,0,0.55,0,1.15); addAt(g,x,z,0,h); } });
+    const t=P[38]; if(t&&G.terrainH(t[0],t[1])<0.3){ torii2(t[0],t[1],0.55,0xd0482c,t[2]+Math.PI/2,0.55); const sh=grp(); shaden(sh,4,3,2.6,0xd0482c,0x3a3f45,0,0,0,0); addAt(sh,P[41][0],P[41][1],0.55,P[41][2]); } }); }
+function ibuki(g,x,y,z,k,seed){ // ビャクシン：ねじれた幹に、平たく濃い緑の葉の塊
+  let px=0,pz=0; for(let i=0;i<3;i++){ const nx=px+(hsh(seed+i)-0.5)*0.9*k, nz=pz+(hsh(seed+i+5)-0.5)*0.9*k; const tr=part(g,new THREE.CylinderGeometry(0.22*k,0.32*k,1.4*k,5),0x6a4a34,x+(px+nx)/2,y+0.7*k+i*1.3*k,z+(pz+nz)/2); tr.rotation.z=(nx-px)*0.6; tr.rotation.x=-(nz-pz)*0.6; px=nx; pz=nz; }
+  for(let j=0;j<3;j++){ const b=part(g,new THREE.IcosahedronGeometry(1.3*k,0),j%2?0x2a4f2a:0x345e30,x+px+(hsh(seed*3+j)-0.5)*2*k,y+3.6*k+j*0.5*k,z+pz+(hsh(seed*7+j)-0.5)*2*k,0,{flatShading:true}); b.scale.set(1.4,0.7,1.3); } }
+function lmOse(s){ // 大瀬崎：駿河湾へまっすぐ突き出す細長い岬。全体がビャクシンの森で、中ほどに海辺なのに淡水の神池、付け根に引手力命神社と赤い鳥居、先端に灯台
+  const r=seaRot(s), p=at(s,r); torii2(...p(0,-4),0.7,0xd0482c,r); monAt(s,p(-14,-6));
+  POSTFIT.push(()=>{ let dir=Math.PI; let c=coastPt(s,dir,120); if(!c||c.d>60){ dir=r; c=coastPt(s,dir,170); } if(!c) return; const N=26, st=2.3; const P=[]; let x=c.x-Math.sin(dir)*4, z=c.z-Math.cos(dir)*4, h=dir; for(let i=0;i<N;i++){ h+=0.012; x+=Math.sin(h)*st; z+=Math.cos(h)*st; P.push([x,z,h]); }
+    const cx=Math.cos, sn=Math.sin; P.forEach(([x,z,h],i)=>{ const w=i<4?14:Math.max(5,12-i*0.3); if(G.terrainH(x,z)<0.4){ const sand=new THREE.Mesh(B(w+3,0.5,st+0.6),M(0xe6dbbd)); sand.position.set(x,0.2,z); sand.rotation.y=h; scene.add(sand); const gr=new THREE.Mesh(B(w,0.4,st+0.6),M(0x6f9a4a)); gr.position.set(x,0.6,z); gr.rotation.y=h; scene.add(gr); }
+      const y0=Math.max(0.8,G.terrainH(x,z)); if(i>=9&&i<=12) return; const g=grp(); const n=Math.max(2,Math.round(w/2.6)); for(let k=0;k<n;k++){ const off=(k/(n-1)-0.5)*(w-2.4); ibuki(g,off,0,(hsh(i*7+k)-0.5)*1.4,0.8+hsh(i+k*3)*0.35,i*13+k); } addAt(g,x,z,y0,h); });
+    const m=P[10]; if(m){ const pd=new THREE.Mesh(new THREE.CircleGeometry(4.2,22).rotateX(-Math.PI/2),M(0x3f7f6a)); pd.scale.set(1,1,1.6); pd.position.set(m[0],0.85,m[1]); pd.rotation.y=m[2]; scene.add(pd); const sh=grp(); shaden(sh,4.4,3.4,2.8,0xd0482c,0x3a3f45,0,0,0,0); addAt(sh,P[8][0]+cx(P[8][2])*3,P[8][1]-sn(P[8][2])*3,0.8,P[8][2]+Math.PI); }
+    const t=P[N-1]; const lt=grp(); part(lt,new THREE.CylinderGeometry(0.9,1.2,7,12),0xffffff,0,3.5,0); part(lt,new THREE.CylinderGeometry(1,1,1.1,12),0xc8402e,0,7.5,0); part(lt,new THREE.SphereGeometry(0.6,8,6),0xffe9a0,0,8.4,0,0,{emissive:0x886600}); addAt(lt,t[0]+sn(t[2])*1.5,t[1]+cx(t[2])*1.5,0.8,0); }); }
 function lmMito(s){ // 伊豆三津シーパラダイス：水族館とイルカの海上プール、淡島
   const r=seaRot(s), p=at(s,r); const g=grp(); part(g,B(26,7,14),0xf4f2ec,0,3.5,-4); part(g,new THREE.CylinderGeometry(8,8,26,20,1,false,0,Math.PI).rotateZ(Math.PI/2).rotateY(Math.PI/2),0x3a8ac8,0,7,-4); part(g,B(6,4,0.4),0x5a9ad8,0,2,3.2); place(g,s,r);
   const pool=toSea(...p(0,26),50); if(pool){ const pg=grp(); for(let i=0;i<3;i++){ part(pg,B(10,0.5,0.6),0xd8d8d8,i*11-11,0.3,-5); part(pg,B(10,0.5,0.6),0xd8d8d8,i*11-11,0.3,5); part(pg,B(0.6,0.5,10),0xd8d8d8,i*11-16.5,0.3,0); } for(let i=0;i<3;i++){ const d=part(pg,new THREE.SphereGeometry(1,10,8).scale(2,0.6,0.7),0x7a8a9a,i*11-11,1.5+i,0); d.rotation.z=0.5; } pg.position.set(pool[0],0,pool[1]); pg.rotation.y=r; scene.add(pg); }
@@ -4815,35 +5152,76 @@ function lmIwashina(s){ // 岩科学校：なまこ壁の明治の学校、中�
   hipRoof(g,25,9,3,0x4a4f55,0,8.5,0); part(g,B(7,6,4),0xf4f1ea,0,3,5.5); part(g,B(7.6,0.4,4.6),0x8a6a4a,0,6,5.8); for(let i=0;i<8;i++) part(g,B(0.12,1,0.12),0x6a4a30,-3.4+i,6.7,8); hipRoof(g,8,5,2.4,0x4a4f55,0,10,5.5);
   const lb=new THREE.Mesh(new THREE.PlaneGeometry(4,1.2),new THREE.MeshBasicMaterial({map:labelTex('岩科学校','#f4f1ea','#2b2118')})); lb.position.set(0,7.6,7.85); g.add(lb); part(g,B(30,0.4,14),0xb9b2a4,0,0.2,3); place(g,s,0); sigA(s,26,14,10,0); monAt(s,at(s,0)(-18,12)); }
 // --- 南伊豆・下田 ---
-function lmRyugu(s){ // 龍宮窟：ハートに見える天井の穴
-  const g=grp(); rk(g,0,-3,0,18,6,16,0x9a8c70,121,{rough:0.18,strata:4}); const hs=new THREE.Shape(); hs.moveTo(0,-5); hs.bezierCurveTo(-9,1,-4,7,0,3); hs.bezierCurveTo(4,7,9,1,0,-5); const hole=new THREE.Mesh(new THREE.ShapeGeometry(hs).rotateX(-Math.PI/2),M(0x1e5a6a)); hole.position.set(0,7.6,0); g.add(hole);
-  const rim=new THREE.Mesh(new THREE.ExtrudeGeometry(hs,{depth:0.6,bevelEnabled:false}).rotateX(-Math.PI/2),M(0x6a8a4a)); rim.position.set(0,7.2,0); rim.scale.set(1.15,1,1.15); g.add(rim); g.add(hole);
-  for(let i=0;i<16;i++){ const a=i/16*6.28; part(g,B(0.2,1,0.2),0x8a6a4a,Math.cos(a)*11,8.6,Math.sin(a)*10); } { const sl=part(g,B(12,0.4,20),0xe8dcb8,20,2.2,0); sl.rotation.z=-0.22; } place(g,s,seaRot(s)); sigA(s,30,30,9,0); monAt(s,at(s,0)(-22,-14)); }
-function lmYumi(s){ const r=seaRot(s), p=at(s,r); const g=grp(); for(let i=0;i<16;i++){ const a=(i/15-0.5)*2.2; const x=Math.sin(a)*34, z=-Math.cos(a)*14+14; part(g,B(6,0.4,9),0xf2ead2,x,0.2,z,a); if(i%2===0) pineMini(g,x*1.12,0.4,z-6,1.1); if(i%3===1){ part(g,new THREE.CylinderGeometry(0.06,0.06,3,4),0xdddddd,x,1.7,z+2); part(g,new THREE.ConeGeometry(1.8,0.8,8),[0xff6a6a,0x5ab0ff,0xffd34a][i%3],x,3.2,z+2); } }
-  const lg=grp(); for(const xx of [-1,1]) for(const zz of [-1,1]) part(lg,B(0.2,4,0.2),0xffffff,xx,2,zz); part(lg,B(2.6,1.6,2.6),0xc8402e,0,4.8,0); lg.position.set(0,0,10); g.add(lg); place(g,s,r); monAt(s,p(0,-12)); }
+function lmRyugu(s){ // 龍宮窟：岩の台地にハート形の大きな穴。穴の底は海とつながった砂浜と水。まわりに柵の遊歩道、海側の崖に洞窟の口
+  const r=seaRot(s); const g=grp(); place(g,s,r); const wy=0.05-g.position.y, top=1.4;
+  const hs=new THREE.Shape(); hs.moveTo(0,-6.5); hs.bezierCurveTo(-11.5,1.2,-5.2,9.4,0,4.2); hs.bezierCurveTo(5.2,9.4,11.5,1.2,0,-6.5);
+  const blk=new THREE.Shape(); const BW=16, BD=15; for(let i=0;i<=24;i++){ const a=i/24*6.283, k=0.86+hsh(i%24+40)*0.2; const x=Math.cos(a)*BW*k*1.08, y=Math.sin(a)*BD*k*1.08; if(i) blk.lineTo(x,y); else blk.moveTo(x,y); } /* でこぼこした岩の台地 */ const hole=new THREE.Path(); hole.moveTo(0,-6.5); hole.bezierCurveTo(11.5,1.2,5.2,9.4,0,4.2); hole.bezierCurveTo(-5.2,9.4,-11.5,1.2,0,-6.5); blk.holes.push(hole);
+  const depth=top-(wy-3); const eg=new THREE.ExtrudeGeometry(blk,{depth,bevelEnabled:false,curveSegments:24}); eg.rotateX(-Math.PI/2); const bm=new THREE.Mesh(eg,[new THREE.MeshLambertMaterial({color:0x6f8a4c}),new THREE.MeshLambertMaterial({color:0x9a8a6c})]); bm.position.y=wy-3; bm.castShadow=true; bm.receiveShadow=true; g.add(bm);
+  for(let i=0;i<18;i++){ const a=i/18*6.283; rk(g,Math.cos(a)*BW*1.02,wy-4,-Math.sin(a)*BD*1.02,3.4+hsh(i)*1.4,(top-wy+3)*0.5,3.4,i%2?0x8a7a5e:0x7a6c54,301+i,{strata:6,rough:0.22}); }
+  const sand=new THREE.Mesh(new THREE.ShapeGeometry(hs,24).rotateX(-Math.PI/2),M(0xe8d8b0)); sand.position.y=wy+0.4; g.add(sand);
+  const sea=new THREE.Mesh(new THREE.ShapeGeometry(hs,24).rotateX(-Math.PI/2),M(0x2a8aa0,{transparent:true,opacity:0.9})); sea.scale.set(0.9,1,0.55); sea.position.set(0,wy+0.45,3.2); g.add(sea);
+  const arch=new THREE.Mesh(new THREE.CircleGeometry(4.2,16,0,Math.PI),M(0x101418)); arch.position.set(0,wy+0.2,BD*1.1+1.5); g.add(arch); // 海側の洞窟の口
+  const hp=hs.getSpacedPoints(36); for(let i=0;i<hp.length-1;i++){ const a=hp[i], b=hp[i+1]; const ax=a.x*1.12, az=-a.y*1.12, bx2=b.x*1.12, bz2=-b.y*1.12; part(g,B(0.18,1.1,0.18),0x6a4a30,ax,top+0.55,az); segBox(g,[ax,top+1.05,az],[bx2,top+1.05,bz2],0.1,0x6a4a30); }
+  sigA(s,32,30,top+0.2,0); monAt(s,at(s,r)(-20,-18)); }
+function lmYumi(s){ // 弓ヶ浜：弓なりに長く続く白い砂浜と、その後ろの松林の帯。ビーチパラソルと監視台
+  const r=seaRot(s); monAt(s,at(s,r)(0,-14));
+  POSTFIT.push(()=>{ beachStrip(s,r,46,6,0xf8f2de); const nx=Math.sin(r), nz=Math.cos(r);
+    for(let a=-44;a<=40;a+=4){ const c=coastLat(s,r,a); if(!c) continue; for(const back of [16,20.5]){ const x=c.x-nx*(back+hsh(a)*2), z=c.z-nz*(back+hsh(a+1)*2); const h=G.terrainH(x,z); if(h<0.3||h>10) continue; kuromatsu(x,z,7+hsh(a*2+back)*2,0.15,r+Math.PI); }
+      if(Math.abs(a)%12===0&&Math.abs(a)<44){ const x=c.x-nx*6, z=c.z-nz*6; if(G.terrainH(x,z)>-0.2&&G.terrainH(x,z)<2.5&&offRoad(x,z,2)){ const u=grp(); part(u,new THREE.CylinderGeometry(0.06,0.06,3,4),0xdddddd,0,1.5,0); part(u,new THREE.ConeGeometry(1.8,0.8,8),[0xff6a6a,0x5ab0ff,0xffd34a][(a/12+3)%3|0],0,3.2,0); addAt(u,x,z); } } }
+    const c=coastLat(s,r,0); if(c){ const x=c.x-Math.sin(r)*8, z=c.z-Math.cos(r)*8; const lg=grp(); for(const xx of [-1,1]) for(const zz of [-1,1]) part(lg,B(0.2,4,0.2),0xffffff,xx,2,zz); part(lg,B(2.6,1.6,2.6),0xc8402e,0,4.8,0); addAt(lg,x,z,null,r); } }); }
 function lmTsumeki(s){ const r=seaRot(s), p=at(s,r); lighthouse({lx:p(0,26)[0],lz:p(0,26)[1]},0.55); const g=grp(); for(let i=0;i<140;i++){ const x=(hsh(i)-0.5)*40, z=(hsh(i+40)-0.5)*24; part(g,new THREE.SphereGeometry(0.4,6,4),i%3?0xffffff:0xffe24a,x,0.9,z); part(g,new THREE.CylinderGeometry(0.06,0.06,0.8,3),0x5a9a3a,x,0.4,z); } place(g,s,r);
   const tw=toSea(...p(12,34),40)||p(14,34); const ts=grp(); for(let i=0;i<30;i++){ const h=2+hsh(i)*4; part(ts,new THREE.CylinderGeometry(1,1,h,6),i%2?0x5a524a:0x4a4642,(i%6)*1.8-4.5+(Math.floor(i/6)%2)*0.9,h/2-1.5,Math.floor(i/6)*1.6-4); } ts.position.set(tw[0],0,tw[1]); scene.add(ts); monAt(s,p(-14,-8)); }
-function lmShirahama(s){ const r=seaRot(s), p=at(s,r); const g=grp(); for(let i=0;i<4;i++) part(g,new THREE.CylinderGeometry(1.2,1.4,8,6),0x24502a,-14+i*4,4,-10,0,{flatShading:true}); shaden(g,6,4,3.5,0xd0482c,0x3a3f45,0,0,-6,0); torii2(...p(0,4),0.8,0xd0482c,r); place(g,s,r);
-  const rkp=toSea(...p(4,26),40); if(rkp){ const st=seaStack(rkp[0],rkp[1],5,4,4,0x8a8478,131,{}); const t=torii2(rkp[0],rkp[1],0.45,0xd0482c,r,7); } const b=grp(); part(b,B(40,0.3,10),0xf6f0e0,0,0.15,0); const bp=p(-26,18); addAt(b,bp[0],bp[1],0.3,r); monAt(s,p(-14,-8)); }
+function lmShirahama(s){ // 白濱神社：ビャクシンの社叢の中の社殿、大きな赤い鳥居、海の大明神岩の上の赤い鳥居、広い白い砂浜
+  const r=seaRot(s), p=at(s,r); const g=grp();
+  for(let i=0;i<9;i++){ const x=-16+i*4+(hsh(i)-0.5)*2, z=-12+hsh(i+3)*4; part(g,new THREE.CylinderGeometry(0.4,0.6,3.5,6),0x5a4632,x,1.75,z); part(g,new THREE.IcosahedronGeometry(2.4+hsh(i)*0.8,0),i%2?0x24502a:0x2e5a30,x+(hsh(i+5)-0.5)*1.5,4.6,z,0,{flatShading:true}); }
+  shaden(g,8,5,4,0xd0482c,0x3a3f45,0,0,-5,0,true); part(g,B(6,0.6,3),0xb9b2a4,0,0.3,0.5);
+  torii2(...p(0,6),1.1,0xd0482c,r); place(g,s,r); solid(s,8,5,8,r,0,-5);
+  POSTFIT.push(()=>{ // 浜と海の鳥居は、地形に合わせてそのままの大きさで
+    const sp=toSea(...p(-6,28),60); if(sp){ seaStack(sp[0],sp[1],6,5,5,0x7a7266,131,{}); torii2(sp[0],sp[1],0.7,0xd0482c,r,9); }
+    for(let a=-12;a<=12;a++){ const ox=Math.cos(r)*a*4, oz=-Math.sin(r)*a*4; for(let d=0;d<60;d+=2){ const x=s.lx+ox+Math.sin(r)*d, z=s.lz+oz+Math.cos(r)*d; const h=G.terrainH(x,z); if(h<0.6&&h>-0.2&&offRoad(x,z,2.4)){ for(let e=0;e<3;e++){ const xx=x+Math.sin(r)*e*2.2, zz=z+Math.cos(r)*e*2.2; if(G.terrainH(xx,zz)<-0.6) break; const b=new THREE.Mesh(B(4.6,0.2,2.6),M(0xfbf7ec)); b.position.set(xx,Math.max(0,G.terrainH(xx,zz))+0.12,zz); b.rotation.y=r; scene.add(b); } break; } } } });
+  monAt(s,p(-16,-6)); }
 // --- 中伊豆・天城 ---
-function lmLoop(s){ // 河津七滝ループ橋：二重らせんの道路橋
-  const g=grp(); const R=14, turns=2, N=70; for(let i=0;i<N;i++){ const t=i/N*turns*Math.PI*2; const y=2+i/N*22; const x=Math.cos(t)*R, z=Math.sin(t)*R; const d=part(g,B(4,0.6,2.2),0x9a9a94,x,y,z,-t); part(g,B(0.2,0.8,2.2),0xd8d8d0,x+Math.cos(t)*2,y+0.6,z+Math.sin(t)*2,-t); if(i%5===0) part(g,new THREE.CylinderGeometry(0.5,0.7,y,8),0xb8b8b0,x,y/2,z); }
-  part(g,new THREE.CylinderGeometry(2,2.4,26,10),0x6a7a4a,0,13,0); place(g,s,0); sigA(s,32,32,24,0); const wf=grp(); part(wf,B(8,10,1),0x5a524a,0,5,0); part(wf,new THREE.PlaneGeometry(2,9),0xeaf6ff,0,5,0.6,0,{transparent:true,opacity:0.85}); waterPatch(...at(s,0)(-24,-20),3,0.5,0x6ab0c8); addAt(wf,...at(s,0)(-24,-23)); monAt(s,at(s,0)(22,-18)); }
+function lmLoop(s){ // 河津七滝ループ橋：すき間なくつながる二重らせんの道路橋、内側へ少しずつ小さくなる、出入りの道
+  const g=grp(); const N=170, turns=2, y0=1.2, y1=23;
+  const pt=i=>{ const t=i/N*turns*Math.PI*2, R=16-i/N*4.5; return [Math.cos(t)*R, y0+i/N*(y1-y0), Math.sin(t)*R, t, R]; };
+  for(let i=0;i<N;i++){ const [x,y,z,t,R]=pt(i+0.5); part(g,B(4.4,0.9,2.0),0xa4a49e,x,y,z,-t); part(g,B(0.12,0.02,2.0),0xf2d230,x,y+0.46,z,-t);
+    for(const sd of [-1,1]) part(g,B(0.25,0.7,2.0),0xdcdcd4,x+Math.cos(t)*2.1*sd,y+0.8,z+Math.sin(t)*2.1*sd,-t);
+    if(i%10===5) part(g,new THREE.CylinderGeometry(0.55,0.75,y,8),0xb8b8b0,x,y/2,z); }
+  // 出入りの道（下と上の端からまっすぐ延びる）
+  for(const [i,len,dy] of [[0,18,-0.8],[N,22,0]]){ const [x,y,z,t]=pt(i); const dx=-Math.sin(t)*(i?1:-1), dz=Math.cos(t)*(i?1:-1); for(let j=0;j<len;j+=2){ const xx=x+dx*(j+1), zz=z+dz*(j+1), yy=y+dy*j/len; part(g,B(4.4,0.9,2.1),0xa4a49e,xx,yy,zz,Math.atan2(dx,dz)+Math.PI/2*0); part(g,B(0.12,0.02,2.1),0xf2d230,xx,yy+0.46,zz,Math.atan2(dx,dz)); if(j%6===0) part(g,new THREE.CylinderGeometry(0.55,0.75,yy,8),0xb8b8b0,xx,yy/2,zz); } }
+  for(let i=0;i<6;i++) part(g,new THREE.ConeGeometry(1.8,7,7),0x24502a,Math.cos(i)*5,3.5+hsh(i)*2,Math.sin(i)*5,0,{flatShading:true});
+  place(g,s,0); sigA(s,34,34,24,0); const wf=grp(); rk(wf,0,-2,0,3.2,4.2,1.6,0x5a524a,281,{strata:5}); part(wf,new THREE.PlaneGeometry(2.2,9),0xeaf6ff,0,5.5,2.6,0,{transparent:true,opacity:0.85}); waterPatch(...at(s,0)(-26,-18),3.4,0.5,0x4f9fb8); addAt(wf,...at(s,0)(-26,-22)); monAt(s,at(s,0)(24,-20)); }
 function lmAmagiTunnel(s){ const g=grp(); rk(g,0,-2,-8,16,12,10,0x4f7a3a,141,{rough:0.2}); const arch=new THREE.Shape(); arch.moveTo(-6,0); arch.lineTo(-6,7); arch.lineTo(6,7); arch.lineTo(6,0); arch.lineTo(3,0); arch.lineTo(3,3); arch.absarc(0,3,3,0,Math.PI,false); arch.lineTo(-3,0); arch.lineTo(-6,0);
   const face=new THREE.Mesh(new THREE.ExtrudeGeometry(arch,{depth:1.2,bevelEnabled:false}),new THREE.MeshLambertMaterial({map:stoneTex(),color:0xb0a898})); face.position.set(0,0,0); g.add(face); part(g,new THREE.CircleGeometry(3,16,0,Math.PI),0x0a0a0a,0,3,-0.2); part(g,B(6,3.2,0.1),0x0a0a0a,0,1.6,-0.2);
-  const pl=new THREE.Mesh(new THREE.PlaneGeometry(4,1),new THREE.MeshBasicMaterial({map:labelTex('天城山隧道','#3a3a34','#e8e4d8')})); pl.position.set(0,6.3,1.25); g.add(pl); part(g,B(6,0.2,12),0x8a7a5a,0,0.1,6); place(g,s,0); sigA(s,22,16,10,0); monAt(s,at(s,0)(-12,10)); }
-function lmJoren(s){ // 浄蓮の滝：柱状節理の崖・滝・滝つぼ・わさび田
-  const g=grp(); for(let i=0;i<14;i++) part(g,new THREE.CylinderGeometry(1.2,1.2,18+hsh(i)*4,6),i%2?0x3a3634:0x4a4642,-10+i*1.5,9,-6,0,{flatShading:true});
-  const wt=new THREE.Mesh(new THREE.PlaneGeometry(3,17),new THREE.MeshLambertMaterial({map:cvT('fallTex',32,128,(x,w,h)=>{ for(let j=0;j<h;j++){ x.fillStyle=`rgba(240,250,255,${0.6+0.4*Math.random()})`; x.fillRect(0,j,w,1); } }),transparent:true,opacity:0.92})); wt.position.set(0,9,-4.4); g.add(wt); wt.material.map.wrapT=THREE.RepeatWrapping; WFALLS.push(wt.material.map);
-  const pool=new THREE.Mesh(new THREE.CircleGeometry(6,20).rotateX(-Math.PI/2),M(0x2f7a8a)); pool.position.set(0,0.4,0); g.add(pool); for(let i=0;i<4;i++){ part(g,B(10,0.5,3),0x7a9a5a,14,0.25+i*0.5,-6+i*3.2); part(g,B(10,0.1,2.6),0x9fd0e0,14,0.55+i*0.5,-6+i*3.2); for(let k=0;k<8;k++) part(g,new THREE.SphereGeometry(0.4,6,4),0x4f8a34,10+k*1.1,0.9+i*0.5,-6+i*3.2); }
-  for(let i=0;i<12;i++) part(g,B(3,0.4,1.4),0xb9b2a4,-12,i*0.7,6+i*1.2); place(g,s,0); sigA(s,30,20,20,0,0,-4); monAt(s,at(s,0)(-18,12)); }
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(4,1),new THREE.MeshBasicMaterial({map:labelTex('天城山隧道','#3a3a34','#e8e4d8')})); pl.position.set(0,6.3,1.25); g.add(pl); part(g,B(6,0.2,14),0x9a8e74,0,0.1,7); for(let i=0;i<9;i++) part(g,new THREE.PlaneGeometry(1.2+hsh(i)*1.6,0.6+hsh(i+2)*1.2),0x5f7a3a,-5+hsh(i+5)*10,0.6+hsh(i+7)*6,1.22,0,{transparent:true,opacity:0.8}); for(let i=0;i<10;i++){ const sd=i%2?1:-1; part(g,new THREE.ConeGeometry(1.8,11,7),0x24502a,sd*(6+hsh(i)*3),5.5+0.1,2+i*1.4,0,{flatShading:true}); part(g,new THREE.CylinderGeometry(0.3,0.4,2,6),0x5a3a24,sd*(6+hsh(i)*3),1,2+i*1.4); } /* 苔むした切石の坑門と、杉林の中の細い砂利道 */ place(g,s,0); sigA(s,22,16,10,0); monAt(s,at(s,0)(-12,10)); }
+function lmJoren(s){ // 浄蓮の滝：半円にぐるりと囲む柱状節理の崖、細く高い滝、深緑の滝つぼ、下流のわさび田
+  const g=grp(); const Rr=11;
+  for(let i=0;i<30;i++){ const a=Math.PI*(1.08+i/29*0.84), h=19+hsh(i)*6; const x=Math.cos(a)*Rr*1.05, z=Math.sin(a)*Rr*0.95-1; part(g,new THREE.CylinderGeometry(1.15,1.2,h,6),i%3===0?0x3a3634:(i%3===1?0x4a4642:0x433f3b),x,h/2,z,hsh(i+9),{flatShading:true}); part(g,new THREE.IcosahedronGeometry(1.8,0),i%2?0x3f6a34:0x4f7a3a,x*1.08,h+0.6,z*1.08-0.4,0,{flatShading:true}); }
+  const fw=3.2, fh=20; const wt=new THREE.Mesh(new THREE.PlaneGeometry(fw,fh),new THREE.MeshLambertMaterial({map:cvT('fallTex',32,128,(x,w,h)=>{ for(let j=0;j<h;j++){ x.fillStyle=`rgba(240,250,255,${0.6+0.4*Math.random()})`; x.fillRect(0,j,w,1); } }),transparent:true,opacity:0.92})); wt.position.set(0,fh/2+0.6,-Rr*0.95+0.2); g.add(wt); wt.material.map.wrapT=THREE.RepeatWrapping; if(!WFALLS.includes(wt.material.map)) WFALLS.push(wt.material.map);
+  const pool=new THREE.Mesh(new THREE.CircleGeometry(7,24).rotateX(-Math.PI/2),M(0x1f6a62)); pool.position.set(0,0.4,-3); g.add(pool); for(let i=0;i<5;i++) part(g,new THREE.IcosahedronGeometry(0.8+hsh(i)*0.5,0),0xffffff,(hsh(i+2)-0.5)*3,0.6,-8.5+hsh(i)*1.5,0,{transparent:true,opacity:0.7}).scale.set(1.3,0.4,1);
+  for(let i=0;i<14;i++){ const a=i/14*6.283; if(Math.sin(a)<-0.3) continue; part(g,new THREE.IcosahedronGeometry(0.9+hsh(i)*0.6,0),0x6e6a62,Math.cos(a)*7.2,0.5,-3+Math.sin(a)*7.2,0,{flatShading:true}); }
+  part(g,B(2.4,0.12,14),0x5fa8b8,0,0.42,10); // 流れ出す川
+  // わさび田：下流へ段々に下る、黒い日よけの下に緑の株
+  for(let i=0;i<5;i++){ const y=0.2+(4-i)*0.45, z=0+i*4; part(g,B(10,y*2,3.6),0x9a9a8a,10,y-y,z).position.y=y/2; part(g,B(9.6,0.08,3.2),0xa8d8e6,10,y+0.04,z,0,{transparent:true,opacity:0.8}); for(let a=0;a<6;a++) for(let b=0;b<2;b++) part(g,new THREE.SphereGeometry(0.42,6,4),0x3f7a2e,6+a*1.6,y+0.3,z-0.8+b*1.6); for(const [px,pz] of [[5.4,-1.6],[14.6,-1.6],[5.4,1.6],[14.6,1.6]]) part(g,new THREE.CylinderGeometry(0.08,0.08,2.6,4),0x5a4630,px,y+1.3,z+pz); part(g,new THREE.PlaneGeometry(10,3.6).rotateX(-Math.PI/2),0x1e1e1e,10,y+2.6,z,0,{transparent:true,opacity:0.45,side:THREE.DoubleSide}); }
+  for(let i=0;i<12;i++) part(g,B(3,0.4,1.4),0xb9b2a4,-13,i*0.7,4+i*1.2);
+  place(g,s,0); sigA(s,26,14,22,0,0,-9); monAt(s,at(s,0)(-18,12)); }
 // --- 東伊豆 ---
 function lmBanana(s){ const g=grp(); for(let i=0;i<3;i++){ part(g,B(14,0.5,10),0xd8d4cc,i*16-16,0.25,0); part(g,new THREE.CylinderGeometry(5,5,14,16,1,false,0,Math.PI).rotateZ(Math.PI/2).rotateY(Math.PI/2),0xbfe8f6,i*16-16,0.5,0,0,{transparent:true,opacity:0.55,side:THREE.DoubleSide}); for(let k=0;k<3;k++){ const x=i*16-20+k*4; part(g,new THREE.CylinderGeometry(0.3,0.4,4,6),0x7a6a40,x,2,0); for(let l=0;l<5;l++){ const lf=part(g,leafGeo(3,1.2),0x5aa040,x,4,0,0,{side:THREE.DoubleSide}); lf.rotation.set(-0.8,l*1.25,0); } part(g,new THREE.CylinderGeometry(0.5,0.3,1,6),0xf2d040,x+0.4,3.4,0.3); } }
   const pond=new THREE.Mesh(new THREE.CircleGeometry(7,20).rotateX(-Math.PI/2),M(0x5a8a6a)); pond.position.set(0,0.6,14); g.add(pond); for(let i=0;i<4;i++){ const c=grp(); part(c,B(1.2,0.5,4),0x4a5a30,0,0,0); part(c,B(0.9,0.4,1.4),0x4a5a30,0,0,2.6); part(c,B(0.5,0.3,2),0x4a5a30,0,0,-3); c.position.set(-4+i*3,0.8,12+i*1.2); c.rotation.y=i; g.add(c); }
-  part(g,new THREE.CylinderGeometry(1,1.4,12,10),0xd8d4cc,22,6,10); place(g,s,0); sigA(s,48,28,10,0); monAt(s,at(s,0)(-30,14)); }
-function lmJogasaki(s){ const r=seaRot(s), p=at(s,r); const g=grp(); for(let i=0;i<9;i++) rk(g,(i-4)*6,-4,14+hsh(i)*4,5,6+hsh(i+1)*3,5,BASALT,151+i,{strata:5,rough:0.2}); const L=24; part(g,B(2.2,0.3,L),0x8a6a4a,0,6,14+0,Math.PI/2).position.set(0,7,22); for(const sd of [-1,1]){ const c=part(g,B(0.1,0.1,L),0xd8d8d8,0,8.4,22+sd*1.1); c.rotation.y=Math.PI/2; }
-  for(const xx of [-L/2,L/2]) part(g,B(0.6,6,0.6),0x6a4a30,xx,6,22); const lt=grp(); part(lt,new THREE.CylinderGeometry(2.2,3,14,12),0xffffff,0,7,0); part(lt,new THREE.CylinderGeometry(3.4,3.4,0.6,14),0x5a6a6e,0,14.3,0); part(lt,new THREE.CylinderGeometry(1.6,1.6,2,10),0xfff2a8,0,15.6,0,0,{emissive:0x664400}); lt.position.set(-14,0,4); g.add(lt);
-  for(let i=0;i<6;i++) pineMini(g,10+i*3,0,-4+hsh(i)*4,1.3); place(g,s,r); monAt(s,p(12,-10)); }
+  for(const [x,z] of [[22,8],[26,-4]]){ for(const [px,pz] of [[-1.4,-1.4],[1.4,-1.4],[-1.4,1.4],[1.4,1.4]]) part(g,B(0.35,7,0.35),0x6a4a30,x+px,3.5,z+pz); for(let k=1;k<4;k++) part(g,B(3.2,0.2,3.2),0x6a4a30,x,k*2,z).material.wireframe=false; croof(g,4.4,4.4,1.4,0x4a3a2a,x,7,z,0,0.12); for(let k=0;k<6;k++) part(g,new THREE.SphereGeometry(1.4+k*0.45,8,6),0xffffff,x+k*0.3,9.6+k*1.7,z-k*0.2,0,{transparent:true,opacity:0.55-k*0.07}); } /* 熱川名物の湯けむり櫓 */ place(g,s,0); sigA(s,48,28,10,0); monAt(s,at(s,0)(-30,14)); }
+function lmJogasaki(s){ // 城ヶ崎海岸：ギザギザの黒い溶岩の断崖、入り江をまたぐ門脇吊橋、白い門脇灯台、岩に砕ける白波（本当の海岸線の上に置く）
+  const r=seaRot(s); monAt(s,at(s,r)(12,-12));
+  POSTFIT.push(()=>{ const c=coastPt(s,r); if(!c) return; const ox=c.x-Math.sin(r)*6, oz=c.z-Math.cos(r)*6, ly=Math.max(0,G.terrainH(ox,oz)); const o={lx:ox,lz:oz,ly:ly+0.2,name:s.name};
+  const g=grp(); const BL=0x2e2b28; place(g,o,r); const wy=0.08-g.position.y, tp=1.6;
+  for(const sd of [-1,1]) for(let i=0;i<8;i++){ const x=sd*(5.5+i*3.0+hsh(i*3+sd)*1.5), z=2+hsh(i+sd*5)*12; if(!offRoad(...at(o,r)(x,z),3)) continue; const sy=(tp-wy+3)/1.85; rk(g,x,wy-3,z,3.2+hsh(i)*1.6,sy*(0.8+hsh(i+2)*0.25),3.4+hsh(i+1),BL,231+i+(sd>0?20:0),{strata:6,rough:0.32}); }
+  for(let i=0;i<12;i++){ const x=(i-5.5)*4.6, z=15+hsh(i*5)*4; if(Math.abs(x)<4.5) continue; const sy=(-wy+2)/1.85; rk(g,x,wy-3,z,2.8,sy*(0.6+hsh(i)*0.4),2.8,0x24221f,251+i,{strata:5,rough:0.35}); }
+  const wt=new THREE.Mesh(new THREE.PlaneGeometry(9,26).rotateX(-Math.PI/2),M(0x1f5f7a)); wt.position.set(0,wy+0.1,10); g.add(wt); // 入り江
+  const y0=tp+1.4, half=9.5, N=20; let prev=null; for(let i=0;i<=N;i++){ const t=i/N, x=-half+t*half*2, y=y0-0.9*(1-(t*2-1)**2); if(prev){ const d=part(g,B(half*2/N+0.1,0.25,2),0x8a6a4a,(x+prev[0])/2,(y+prev[1])/2,6); d.rotation.z=Math.atan2(y-prev[1],x-prev[0]); for(const sd of [-1,1]) segBox(g,[prev[0],prev[1]+1.1,6+sd*1.05],[x,y+1.1,6+sd*1.05],0.08,0xe8e8e8); } if(i%2===0) for(const sd of [-1,1]) part(g,B(0.06,1.1,0.06),0xcfcfcf,x,y+0.55,6+sd*1.05); prev=[x,y]; }
+  for(const sx of [-1,1]) for(const sd of [-1,1]) part(g,B(0.5,2.6,0.5),0x6a4a30,sx*(half+0.5),y0+1.3,6+sd*1.1);
+  const lt=grp(); part(lt,new THREE.CylinderGeometry(1.5,2.2,16,14),0xffffff,0,8,0); part(lt,new THREE.CylinderGeometry(3.2,2,1.4,16),0xffffff,0,16.4,0); const rl=new THREE.CylinderGeometry(3.1,3.1,1,16,1,true); part(lt,rl,0x3a4048,0,17.6,0,0,{side:THREE.DoubleSide,transparent:true,opacity:0.6}); part(lt,new THREE.CylinderGeometry(1.2,1.2,1.8,10),0xfff2a8,0,18,0,0,{emissive:0x664400}); part(lt,new THREE.ConeGeometry(1.5,1.2,10),0x5a6a6e,0,19.5,0); const [lx,lz]=at(o,r)(-16,-9); addAt(lt,lx,lz,gy(lx,lz)-0.2); solid(o,4,4,20,r,-16,-9);
+  for(let i=0;i<18;i++){ const x=(i-8.5)*2.9, z=19+hsh(i*7)*3; const f=part(g,new THREE.IcosahedronGeometry(0.9+hsh(i)*0.9,0),0xffffff,x,wy+0.5,z,0,{transparent:true,opacity:0.8}); f.scale.set(1.6,0.5,1); }
+  for(let i=0;i<4;i++) part(g,new THREE.IcosahedronGeometry(0.8,0),0xffffff,(hsh(i)-0.5)*5,wy+0.4,13+i*2.5,0,{transparent:true,opacity:0.7}).scale.set(1.4,0.4,1);
+  for(let i=0;i<8;i++) pineMini(g,(i<4?-1:1)*(8+(i%4)*4),tp+0.3,-1+hsh(i)*4,1.3); }); }
 function lmSaboten(s){ const g=grp(); for(let i=0;i<2;i++){ part(g,B(16,0.5,16),0xd8d4cc,i*20-10,0.25,0); part(g,new THREE.ConeGeometry(10,11,4).rotateY(Math.PI/4),0xbfe8f6,i*20-10,6,0,0,{transparent:true,opacity:0.6}); }
   for(let i=0;i<10;i++){ const x=-20+i*4.2, z=14; part(g,new THREE.CylinderGeometry(0.6,0.7,5,8),0x4f8a3a,x,2.5,z); part(g,new THREE.CylinderGeometry(0.4,0.4,2,8),0x4f8a3a,x+1,3,z).rotation.z=-0.6; part(g,new THREE.CylinderGeometry(0.4,0.4,2,8),0x4f8a3a,x-1,3.5,z).rotation.z=0.6; }
   const tub=new THREE.Mesh(new THREE.CylinderGeometry(5,5,1,20),M(0x7ab8c8)); tub.position.set(0,0.6,24); g.add(tub); part(g,new THREE.TorusGeometry(5,0.5,6,20).rotateX(Math.PI/2),0x8a8478,0,1.1,24); for(let i=0;i<4;i++){ const a=i*1.6; part(g,new THREE.SphereGeometry(1,10,8).scale(1.4,0.9,1),0x8a5a34,Math.cos(a)*2.5,1.4,24+Math.sin(a)*2.5); }
@@ -4856,7 +5234,15 @@ function lmTokaikan(s){ const g=grp(); const riv=new THREE.Mesh(new THREE.PlaneG
   hipRoof(g,15,11,3,0x3a3f45,0,12.8,0); part(g,B(4,3,4),0x8a5a34,0,15.5,0); hipRoof(g,5,5,2,0x3a3f45,0,18.5,0);
   for(let i=0;i<4;i++){ const w=grp(); part(w,new THREE.CylinderGeometry(0.3,0.4,4,6),0x5a3c28,0,2,0); for(let k=0;k<6;k++){ const b=part(w,new THREE.CylinderGeometry(0.05,0.3,4,4),0x8ab84a,Math.cos(k)*0.8,3,Math.sin(k)*0.8); b.rotation.z=Math.cos(k)*0.3; } w.position.set(14,0,-18+i*12); g.add(w); }
   part(g,B(8,0.5,3),0xc8402e,10,1.2,12); place(g,s,0); sigA(s,16,12,20,0); monAt(s,at(s,0)(-14,12)); }
-function lmAtamiCastle(s){ castle2(s,0.9,5,true); }
+function lmAtamiCastle(s){ // 熱海城：錦ヶ浦の崖の上、海を向いた五層の天守と展望台
+  const r=seaRot(s), p=at(s,r), k=0.9; const g=new THREE.Group(); const H=8*k;
+  part(g,new THREE.CylinderGeometry(22*k,26*k,1.2,40),0xbfb6a2,0,0.6,0); ishigaki(g,19*k,16*k,14*k,12*k,H,0,-2*k);
+  const kg=grp(); kg.position.set(0,0,-2*k); g.add(kg); keep(kg,5,13*k,11*k,4.2*k,H);
+  // 海側の展望台（手すり付きのテラス）
+  part(g,B(20*k,0.6,7*k),0xd8d2c4,0,1.4,15*k); for(let i=0;i<=10;i++) part(g,new THREE.CylinderGeometry(0.12,0.12,1.2,5),0x3a3f45,(-10+i*2)*k,2.3,18.4*k); part(g,B(20*k,0.15,0.15),0x3a3f45,0,2.9,18.4*k);
+  // 錦ヶ浦の黒っぽい崖（海側へ落ちる岩）
+  for(let i=0;i<7;i++){ const x=(-18+i*6)*k; rk(g,x,-10-hsh(i)*4,21*k+hsh(i+3)*4,5+hsh(i+1)*2,8+hsh(i+2)*3,4,0x5a524a,171+i,{strata:4,rough:0.22}); }
+  place(g,s,r); solid(s,19*k,16*k,H+5*6*k,r,0,-2*k); monAt(s,p(-16,-14)); }
 function lmKinomiya(s){ const g=grp(); shaden(g,7,5,4,0xd0482c,0x3a3f45,0,0,-8,0); torii2(...at(s,0)(0,16),0.9,0xd0482c,0); for(let i=0;i<5;i++){ part(g,B(0.6,2,0.6),0x9a948a,-3,1,6+i*3); part(g,B(0.6,2,0.6),0x9a948a,3,1,6+i*3); }
   const tr=grp(); part(tr,new THREE.CylinderGeometry(2.6,4,10,9),0x5a4030,0,5,0,0,{flatShading:true}); for(let i=0;i<5;i++){ const b=part(tr,new THREE.CylinderGeometry(0.5,1,8,6),0x5a4030,Math.cos(i*1.3)*3,10,Math.sin(i*1.3)*3); b.rotation.set(Math.sin(i*1.3)*0.7,0,-Math.cos(i*1.3)*0.7); } for(let i=0;i<7;i++) part(tr,rockGeo(i+7,1,0.25),0x2f6a2a,Math.cos(i*0.9)*7,15+hsh(i)*4,Math.sin(i*0.9)*7,0,{flatShading:true}).scale.set(6,4,6);
   part(tr,new THREE.TorusGeometry(2.9,0.25,6,20).rotateX(Math.PI/2),0xf2f2ea,0,6,0); tr.position.set(14,0,-6); g.add(tr); place(g,s,0); sigA(s,30,26,22,0); monAt(s,at(s,0)(-14,14)); }
@@ -4908,7 +5294,7 @@ function lmPanorama(s){ // 伊豆パノラマパーク：ロープウェイと�
   const by=Math.max(0,G.terrainH(s.lx,s.lz))+6; for(const sd of [-1,1]){ const a=new THREE.Vector3(s.lx+sd*1.2,by+2,s.lz), b=new THREE.Vector3(top[0]+sd*1.2,ty+3,top[1]); const L=a.distanceTo(b); const c=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,L,4),M(0x333333)); c.position.copy(a).add(b).multiplyScalar(0.5); c.lookAt(b); c.rotateX(Math.PI/2); scene.add(c);
     const gd=grp(); part(gd,B(2.4,2.4,3),sd>0?0xc8402e:0x2e6fb0,0,-2,0); part(gd,B(2.2,1,2.8),0x9fd8f0,0,-1.6,0); gd.position.copy(a).lerp(b,sd>0?0.35:0.7); scene.add(gd); }
   place(g,s,0); sigA(s,16,12,8,0); monAt(s,at(s,0)(-12,10)); }
-const WFALLS=[];
+const WFALLS=[]; const SPIN=[]; /* 毎フレーム z 軸で回す物 */
 function buildIzu(use){ use('伊豆三津シーパラダイス',lmMito); use('大瀬崎',lmOse); use('戸田・御浜岬',lmHeda); use('土肥金山',lmToi); use('恋人岬',lmKoibito); use('黄金崎（馬ロック）',lmKogane); use('浮島海岸',lmUkishima); use('大田子海岸',lmOtago); use('雲見海岸',lmKumomi); use('岩科学校',lmIwashina);
   use('龍宮窟',lmRyugu); use('弓ヶ浜',lmYumi); use('爪木崎',lmTsumeki); use('白濱神社',lmShirahama); use('河津七滝ループ橋',lmLoop); use('旧天城トンネル',lmAmagiTunnel); use('浄蓮の滝',lmJoren); use('熱川バナナワニ園',lmBanana); use('城ヶ崎海岸',lmJogasaki); use('伊豆シャボテン動物公園',lmSaboten);
   use('一碧湖',lmIppeki); use('東海館',lmTokaikan); use('熱海城',lmAtamiCastle); use('来宮神社',lmKinomiya); use('修善寺虹の郷',lmNijinosato); use('初島',lmHatsushima); use('三島スカイウォーク',lmSkywalk); use('伊豆パノラマパーク',lmPanorama); }
