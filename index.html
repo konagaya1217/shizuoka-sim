@@ -536,7 +536,6 @@ body.touch #rescChip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;m
     <button class="ab" id="bA"><i>⤴</i><b>ジャンプ</b><kbd>Space</kbd></button>
     <button class="ab" id="bB"><i>🍊</i><b>投げる</b><kbd>E</kbd></button>
     <button class="ab" id="bT"><i>🍵</i><b>飛ぶ</b><kbd>F</kbd></button>
-    <button class="ab" id="bMini"><i>🚗</i><b>ミニ化</b><kbd>V</kbd></button>
     <button class="ab" id="bD"><i>⬇</i><b>下降</b><kbd>Shift</kbd></button>
     <div id="wsbP"><b>🌿</b><i></i></div>
     <button class="ab" id="bU"><i>🔄</i><b>逆向き</b><kbd>Q</kbd></button>
@@ -4135,7 +4134,7 @@ const qv=new THREE.Quaternion(), av=new THREE.Vector3(); let ballObj=null;
 const CH={};
 // ===== キャラの大きさ：ふだん＝約20m（巨大トラック級）、ミニ化＝実際の車（約4.5m）=====
 const SZN=window.SCALE2?{pz:0.16,pv:0.45}:{pz:1,pv:1}, SZM={pz:0.036,pv:0.085}; let PZ=SZN.pz, PV=SZN.pv, MINIM=false, PZt=PZ;
-function setMini(on){ if(bowl||RIDE) return; MINIM=!!on; const s=MINIM?SZM:SZN; PZt=s.pz; PV=s.pv; P.spd*=0.3; P.vx*=0.3; P.vz*=0.3; cam.zoomed=false; cam.dist=45*s.pz*(MINIM?0.55:1.15); const b=$('bMini'); if(b){ b.querySelector('i').textContent=MINIM?'🦖':'🚗'; b.querySelector('b').textContent=MINIM?'もどる':'ミニ化'; }
+function setMini(on){ return; /* v69：ミニ化は削除 */ if(bowl||RIDE) return; MINIM=!!on; const s=MINIM?SZM:SZN; PZt=s.pz; PV=s.pv; P.spd*=0.3; P.vx*=0.3; P.vz*=0.3; cam.zoomed=false; cam.dist=45*s.pz*(MINIM?0.55:1.15); const b=$('bMini'); if(b){ b.querySelector('i').textContent=MINIM?'🦖':'🚗'; b.querySelector('b').textContent=MINIM?'もどる':'ミニ化'; }
   burst(P.x,P.y+PZ*3,P.z,12,{color:0xffffff,size:PZ*6,speed:PZ*20,life:0.5,grav:0}); toast(MINIM?'🚗 ミニ化！':'🦖 元の大きさ',MINIM?'実際の車の大きさ。街を地上から走れる':'巨大トラック級に戻った'); if(MINIM&&P.mode==='sky') pressTf(); }
 // ===== 操作キャラ「茶柱さん」：湯のみ＋茶柱の作り込みモデル =====
 function cupTex(){ return cvT('chCup',512,256,(x,w,h)=>{ const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,'#eef0e2'); g.addColorStop(0.55,'#dfe5cf'); g.addColorStop(1,'#c9cfb4'); x.fillStyle=g; x.fillRect(0,0,w,h);
@@ -4349,7 +4348,7 @@ function setupTouch(){
   hold('bA',()=>{ pressA(); inp.up=true; },()=>{ inp.up=false; releaseA(); });
   hold('bD',()=>{ inp.down=true; },()=>{ inp.down=false; });
   hold('bU',()=>{ if(P&&P.rail) P.rail.uturn=true; });
-  hold('bT',pressTf); hold('bMini',()=>setMini(!MINIM)); hold('bB',()=>{ throwHeld=true; pressThrow(); autoT=0.32; },()=>{ throwHeld=false; });
+  hold('bT',pressTf); hold('bB',()=>{ throwHeld=true; pressThrow(); autoT=0.32; },()=>{ throwHeld=false; });
   hold('bW',()=>{ if(bowl){ bowlBoost(); return; } SP2.held=true; SP2.down=performance.now(); if(!own(1)){ spFire(); return; } setTimeout(()=>{ if(SP2.held) inp.wasabi=true; },220); },()=>{ SP2.held=false; if(inp.wasabi){ inp.wasabi=false; return; } if(own(1)&&!bowl&&performance.now()-SP2.down<220) spFire(); });
   hold('posL',()=>{ if(bowl) bowl.posDir=-1; },()=>{ if(bowl) bowl.posDir=0; }); hold('posR',()=>{ if(bowl) bowl.posDir=1; },()=>{ if(bowl) bowl.posDir=0; });
   hold('bCtx',()=>ctxAct());
@@ -4555,7 +4554,7 @@ function setBall(){ const o_=ownedItems(); const n=o_.length?o_[Math.floor(Math.
   size=Math.min(16,size+ownedItems().length*0.35); /* 集めた特産品の種類だけ大きく */ ballObj=new THREE.Mesh(new THREE.SphereGeometry(size,24,16),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c)})); ballObj.userData.size=size; ballObj.castShadow=true; scene.add(ballObj);
   placeBallAtRim(); }
 function placeBallAtRim(){ if(!ballObj) return; const p=rimPos(bowl.theta); ballObj.position.set(p[0],p[1]+ballObj.userData.size,p[2]); }
-addEventListener('keydown',e=>{ if(bowl&&e.code==='KeyX') bowlFinalBlast(); if(window.SCALE2&&e.code==='KeyV'&&!e.repeat) setMini(!MINIM); });
+addEventListener('keydown',e=>{ if(bowl&&e.code==='KeyX') bowlFinalBlast(); });
 function bowlPress(){ if(!bowl) return;
   if(bowl.phase==='aim'){ bowl.charging=true; bowl.power=0; bowl.pd=1; }
   else if(bowl.phase==='roll'){ const B=bowl.ball; if(bowl.jcd<=0&&B.y-B.R-G.terrainH(B.x,B.z)<2.5){ B.vy=30; bowl.jcd=0.7; SFX.jump(); burst(B.x,B.y-B.R,B.z,10,{color:0xffffff,size:3,speed:10,life:0.5}); } }
@@ -4664,7 +4663,7 @@ function hudRank(){ const r=curRank(); { const el=$('taClock'); if(el) el.textCo
   if(r===GOV&&!S.honor){ const nv=nVisited(), nm=MISSIONS.filter(m=>S.missions[m[0]]).length; $('rankBar').style.width=Math.min(100,(Math.min(1,S.pts/RANKS[HONOR][0])+nv/G.SPOTS.length+nm/MISSIONS.length)/3*100)+'%'; $('rankNext').textContent='つぎは ？？？'; return; }
   $('rankBar').style.width=nx?clamp((S.pts-RANKS[r][0])/(nx[0]-RANKS[r][0])*100,0,100)+'%':'100%'; const ef=effNow()*(G.inSZ(P.x,P.z)?szEff():1); const need=nx?itemNeed(r+1):0; $('rankNext').textContent=(nx?(S.pts>=nx[0]&&need>0?'つぎは'+nx[1]+'：🍊特産品あと'+need+'種（名所で集める）':'つぎは'+nx[1]+'まで '+Math.max(0,nx[0]-S.pts).toLocaleString()+(need>0?'＋🍊あと'+need+'種':'')):'最高位')+(ef<0.8?'　稼ぎ効率'+Math.round(ef*100)+'%':'');  if(r===GOV-1&&!govKey()){ $('rankNext').textContent=S.pts>=RANKS[GOV][0]?'👑 知事の条件：富士山から転がして愛知を蹂躙せよ':('つぎは'+RANKS[GOV][1]+'まで '+Math.max(0,RANKS[GOV][0]-S.pts).toLocaleString()+'＋⛰愛知まで転がす'); } }
 function hudItem(pk){ const n=pk?pk.name:S.sel; $('itemEmo').textContent=pk?pk.em:(EMO[n]||'🍊'); $('itemName').textContent=n; $('itemCnt').textContent='🎲 '+ownedItems().length+'/'+(G.SPOTS.length+1)+'種'; }
-function hudSkills(){ if(!P||bowl) return; { const b=$('bMini'); if(b) b.style.display=(RIDE||bowl||!window.SCALE2)?'none':'flex'; } $('bT').style.display=!bowl&&!P.rail?'flex':'none'; $('bW').style.display=!bowl&&(own(1)||(S.spEqs||[]).length)?'flex':'none'; $('bW').classList.toggle('lock',!skillOn('wasabi')&&!P.rail&&!SP2.eq); $('bU').style.display=P.rail&&!bowl?'flex':'none'; }
+function hudSkills(){ if(!P||bowl) return; $('bT').style.display=!bowl&&!P.rail?'flex':'none'; $('bW').style.display=!bowl&&(own(1)||(S.spEqs||[]).length)?'flex':'none'; $('bW').classList.toggle('lock',!skillOn('wasabi')&&!P.rail&&!SP2.eq); $('bU').style.display=P.rail&&!bowl?'flex':'none'; }
 const _wv=new THREE.Vector3(); let _wIdle=0;
 // キャラの横に小さなワサビゲージ（使える時だけ。満タンでしばらく使っていなければ薄くする）
 function hudWasabiP(){ const el=$('wsbP'); if(!el) return; const can=!bowl&&!MINI.isOpen()&&(skillOn('wasabi')||!!P.rail);
