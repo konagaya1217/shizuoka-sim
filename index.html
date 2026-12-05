@@ -3809,7 +3809,7 @@ const qv=new THREE.Quaternion(), av=new THREE.Vector3(); let ballObj=null;
 const CH={};
 // ===== キャラの大きさ：ふだん＝約20m（巨大トラック級）、ミニ化＝実際の車（約4.5m）=====
 const SZN=window.SCALE2?{pz:0.16,pv:0.45}:{pz:1,pv:1}, SZM={pz:0.036,pv:0.085}; let PZ=SZN.pz, PV=SZN.pv, MINIM=false, PZt=PZ;
-function setMini(on){ if(bowl||RIDE) return; MINIM=!!on; const s=MINIM?SZM:SZN; PZt=s.pz; PV=s.pv; P.spd*=0.3; P.vx*=0.3; P.vz*=0.3; cam.zoomed=false; cam.dist=30*s.pz*(MINIM?0.55:1.15); const b=$('bMini'); if(b){ b.querySelector('i').textContent=MINIM?'🦖':'🚗'; b.querySelector('b').textContent=MINIM?'もどる':'ミニ化'; }
+function setMini(on){ if(bowl||RIDE) return; MINIM=!!on; const s=MINIM?SZM:SZN; PZt=s.pz; PV=s.pv; P.spd*=0.3; P.vx*=0.3; P.vz*=0.3; cam.zoomed=false; cam.dist=45*s.pz*(MINIM?0.55:1.15); const b=$('bMini'); if(b){ b.querySelector('i').textContent=MINIM?'🦖':'🚗'; b.querySelector('b').textContent=MINIM?'もどる':'ミニ化'; }
   burst(P.x,P.y+PZ*3,P.z,12,{color:0xffffff,size:PZ*6,speed:PZ*20,life:0.5,grav:0}); toast(MINIM?'🚗 ミニ化！':'🦖 元の大きさ',MINIM?'実際の車の大きさ。街を地上から走れる':'巨大トラック級に戻った'); if(MINIM&&P.mode==='sky') pressTf(); }
 // ===== 操作キャラ「茶柱さん」：湯のみ＋茶柱の作り込みモデル =====
 function cupTex(){ return cvT('chCup',512,256,(x,w,h)=>{ const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,'#eef0e2'); g.addColorStop(0.55,'#dfe5cf'); g.addColorStop(1,'#c9cfb4'); x.fillStyle=g; x.fillRect(0,0,w,h);
@@ -4309,7 +4309,7 @@ function updateCamera(dt){
   if(!RIDE&&now-cam.lastDrag>1.4&&P.spd>4&&!P.wallRun){ const want=P.yaw+Math.PI; cam.yaw+=angDiff(cam.yaw,want)*Math.min(1,dt*(P.wr?5:P.rail?3:sky_?0.9:1.6)); }
   if(sky_&&FL.jet&&!RIDE&&!P.rail){ cam.yaw+=angDiff(cam.yaw,FL.yaw+Math.PI)*Math.min(1,dt*9); }
   const pitch0=sky_?0.42:0.3; if(now-cam.lastDrag>3) cam.pitch=lerp(cam.pitch,pitch0,dt*0.8);
-  const d=cam.zoomed?cam.dist:(sky_?(FL.jet?40:46):30)*PZ*(MINIM?0.55:window.SCALE2?1.15:1); /* 初期の距離は引き気味 */ if(!cam.zoomed) cam.dist=lerp(cam.dist,d,dt*2);
+  const d=cam.zoomed?cam.dist:(sky_?(FL.jet?58:66):45)*PZ*(MINIM?0.55:window.SCALE2?1.15:1); /* 初期の距離は引き気味（v64でさらに1.5倍） */ if(!cam.zoomed) cam.dist=lerp(cam.dist,d,dt*2);
   const inTun=P.mode!=='sky'&&G.tunnelSurf(P.x,P.z,P.y)!=null; if(inTun&&!RIDE){ cam.yaw+=angDiff(cam.yaw,P.yaw+Math.PI)*Math.min(1,dt*6); }
   let D=inTun?Math.min(cam.dist,9*PZ):cam.dist; const pit=inTun?0.1:cam.pitch, cp=Math.cos(pit);
   const tx=P.x, ty=P.y+(inTun?1.8:2.6)*PZ, tz=P.z; if(inTun) D=Math.min(D,6.5*PZ);
@@ -5276,10 +5276,10 @@ function taskDesc(o){ const ty=o.c[7]; if(ty==='visit'){ const s=charaSpot(o); r
 function charaSpot(o){ let b=G.SPOTS[0], bd=1e9; G.SPOTS.forEach(s=>{ const d=Math.hypot(s.x-o.x,s.z-o.z); if(d<bd&&d>40){ bd=d; b=s; } }); return b; }
 function nextChara(o){ let b=null, bd=1e9; for(const q of CH2){ if(q===o) continue; const d=Math.hypot(q.x-o.x,q.z-o.z); if(d<bd&&d>60){ bd=d; b=q; } } return b||CH2[(o.i+1)%CH2.length]; }
 function talkOpen(){ const o=talkC; if(!o) return; S.chara=S.chara||{}; const first=!S.chara[o.i]; if(first){ S.chara[o.i]={met:1,done:0}; addPts(100); narr(o.c[0]+'の'+o.c[3]+'と出会いました。図鑑に登録！',1); }
-  SFX.talk(); let el=$('chDlg'); if(!el){ el=document.createElement('div'); el.id='chDlg'; el.className='ovl'; el.innerHTML='<div class="panel chp"><canvas id="chCv" width="240" height="240"></canvas><div class="chT"><small id="chTown"></small><b id="chName"></b></div><div id="chSay"></div><div id="chTask"></div><div class="row"><button class="big" id="chOK">お題を受ける</button><button class="big sec" id="chNo">あとで</button></div><small id="chCnt"></small></div>'; document.body.appendChild(el); $('chNo').onclick=()=>{ el.style.display='none'; paused=false; }; }
+  SFX.talk(); let el=$('chDlg'); if(!el){ el=document.createElement('div'); el.id='chDlg'; el.className='ovl'; el.innerHTML='<div class="panel chp"><canvas id="chCv" width="240" height="240"></canvas><div class="chT"><small id="chTown"></small><b id="chName"></b></div><div id="chSay"></div><div id="chTask"></div><div class="row"><button class="big" id="chOK">引き受ける</button><button class="big sec" id="chNo">あとで</button></div><small id="chCnt"></small></div>'; document.body.appendChild(el); $('chNo').onclick=()=>{ el.style.display='none'; paused=false; }; }
   const c=o.c; $('chTown').textContent=c[0]; $('chName').textContent=c[3]; $('chSay').textContent='「'+(first?c[6]:['また来たの？　暇なの？','ボクのこと覚えてた？　うれしい…ぴえん','静岡、広いでしょ。横に長いだけだけど'][Math.floor(Math.random()*3)])+'」';
-  const td=taskDesc(o); const done=S.chara[o.i].done||0; $('chTask').innerHTML='<b>お題</b>　'+td.txt+'<br><small>ほうび '+Math.round(td.rew*(done?0.5:1)*(1+0.15*curRank()))+'pt'+(done?'（2回目以降は半分）':'')+'</small>';
-  $('chCnt').textContent='ご当地キャラ図鑑 '+Object.keys(S.chara).length+' / '+CHARA.length; $('chOK').disabled=!!TASK; $('chOK').textContent=TASK?'いまは別のお題中':'お題を受ける';
+  const td=taskDesc(o); const done=S.chara[o.i].done||0; $('chTask').innerHTML='<b>依頼</b>　'+td.txt+'<br><small>ほうび '+Math.round(td.rew*(done?0.5:1)*(1+0.15*curRank()))+'pt'+(td.item&&!S.items[td.item]?'＋特産品「'+td.item+'」':'')+(done?'（2回目以降は半分）':'')+'</small>';
+  $('chCnt').textContent='ご当地キャラ図鑑 '+Object.keys(S.chara).length+' / '+CHARA.length; $('chOK').disabled=!!TASK; $('chOK').textContent=TASK?'いまは別の依頼中':'引き受ける';
   $('chOK').onclick=()=>{ el.style.display='none'; paused=false; taskStart(o,td); }; el.style.display='flex'; paused=true; chShow(o.i); save(); checkMissions(); }
 let dCount=0;
 function taskStart(o,td){ TASK=Object.assign({o,t:td.lim,d0:dCount},td); if(td.ty==='visit') destSel={spot:td.spot}; if(td.ty==='race'){ const n=CH2[td.to]; destSel={x:n.x,z:n.z,name:n.c[3]}; } SFX.spot(); narr(o.c[3]+'のお題がスタート！',1); }
@@ -5353,10 +5353,98 @@ function festUpd(dt){ let el=$('evChip'); if(!el){ el=document.createElement('bu
 MISSIONS.push(
   ['chara1','ご当地キャラに話しかける',200,()=>Object.keys(S.chara||{}).length>=1],
   ['chara10','ご当地キャラ10人と出会う',600,()=>Object.keys(S.chara||{}).length>=10],
-  ['task5','ご当地キャラのお題を5つクリア',800,()=>(S.tasksDone||0)>=5],
+  ['task5','ご当地キャラの依頼を5つかなえる',800,()=>(S.tasksDone||0)>=5],
   ['fest','お祭りの会場に行く',500,()=>(S.fests||0)>=1],
   ['boss','ボスを倒す',1000,()=>(S.bossKills||0)>=1],
   ['charaAll','35市町のご当地キャラ全員と出会う',2000,()=>Object.keys(S.chara||{}).length>=CHARA.length]);
+// ご当地キャラの依頼（CHARA と同じ順番）
+// [種類, 標的の名前, 絵文字, 緯度, 経度, 依頼のセリフ, お礼のセリフ, お礼の特産品, (chase:逃げる先の緯度, 経度)]
+// raid=店や看板をこわす / swarm=5つ散らばったのを全部たおす / chase=逃げる車を止める
+const REQ=[
+ ['raid','白はんぺんの直売所','⬜',35.205,139.075,'神奈川に白はんぺんの直売所ができたの。はんぺんは黒！こわしてきて','これで世界は黒に染まる…','静岡おでん'],
+ ['chase','宇都宮餃子の配送トラック','🚚',34.715,137.78,'宇都宮餃子のトラックが浜松で売りさばいて、愛知へ逃げてく！止めて','今年も勝った…たぶん','浜松餃子',34.765,137.42],
+ ['swarm','「深海魚」のまね看板','🦑',35.1,138.875,'ウチのまねして「深海魚」って看板を出した店が5つもある。全部たおして','深海魚ブームはボクのもの','アジの干物'],
+ ['raid','「温泉なら箱根」の大看板','🗻',35.23,139.04,'県境に「温泉なら箱根」って大看板がこっち向きに立ってる。こわして','新婚さん、熱海に帰っておいで','温泉まんじゅう'],
+ ['chase','「うなぎは浜松」宣伝カー','🚐',35.12,138.92,'「うなぎは浜松」って流す宣伝カーが三島の町を走ってる！逃がさないで','鰻のことは、もう言わせない','三島コロッケ',35.165,138.67],
+ ['swarm','よそのソース焼きそば屋台','🍜',35.22,138.615,'よそのソース焼きそば屋台が5つ、ウチの前で営業してる。コシで勝てないから、こわして','麺もボクも、コシが強くなった気がする','富士宮やきそば'],
+ ['raid','「本物のハワイへ」の広告塔','🏝️',34.965,139.095,'駅前に「本物のハワイへ」って広告塔が立った。ウチがかすむ。こわして','伊東がいちばんハワイ','伊東の干物定食'],
+ ['chase','大井川をスイスイ渡る観光バス','🚌',34.835,138.165,'江戸時代は渡るのに苦労したのに、観光バスがスイスイ大井川を渡ってく。止めて','苦労して渡ってこそ大井川','金谷茶',34.87,138.3],
+ ['raid','「富士山は山梨」の看板','🗻',35.485,138.79,'山梨に「富士山がいちばん映えるのは山梨」って看板がある。富士山はウチの！こわして','富士山は静岡。紙に書いておいた','富士つけナポリタン'],
+ ['swarm','「えびいも＝海老」のまちがい看板','🍤',34.72,137.85,'えびいもを海老だと思ってる看板が5つある。全部たおして、芋だってわからせて','芋です。芋なんです','海老芋'],
+ ['chase','清水港の自慢マグロトラック','🚛',34.87,138.32,'清水港のマグロトラックが、ウチの前を自慢げに通ってく。止めて','金額では日本一。量の話はしない','カツオ',34.99,138.5],
+ ['raid','「お城なら名古屋城」の看板','🏯',34.8,137.42,'愛知に「お城といえば名古屋城」って看板がある。木造の掛川城を忘れないで。こわして','木造の良さ、わかってくれた？','深蒸し茶'],
+ ['swarm','「サッカーの町」の旗','⚽',35.015,138.49,'清水に「サッカーの町」って旗が5本立ってる。藤枝だって！たおして','サッカーの町は、ここにもある','藤枝朝ラーメン'],
+ ['chase','山梨のアウトレット行き買い物バス','🚌',35.305,138.93,'ウチの客を乗せた買い物バスが、山梨のアウトレットへ向かってる！止めて','買い物は御殿場で。富士山はついで','御殿場こしひかり',35.45,138.8],
+ ['raid','「待ち時間ゼロ」のハンバーグ店','🍔',34.755,137.47,'愛知に「待ち時間ゼロ」のハンバーグ店ができた。待たせてナンボでしょ。こわして','これでまた2時間待ち','クラウンメロン'],
+ ['chase','「開国の町・横浜」宣伝トラック','🚚',34.68,138.94,'「開国の町・横浜」って宣伝トラックが伊豆を走ってる。最初はウチ！止めて','開国の一番乗りは下田','サザエ',34.97,139.09],
+ ['swarm','「富士山を見るなら富士宮」の看板','🪧',35.175,138.9,'すそ野にまで「富士山を見るなら富士宮」って看板が5つ。すそだって富士山だい！','すそ担当、ちょっと誇らしい','すそのギョーザ'],
+ ['raid','「浜名湖は浜松」の看板','🪧',34.73,137.535,'浜名湖の西岸に「浜名湖は浜松」って看板がある。西側はウチ！こわして','浜名湖の西半分、返してもらった','カキ'],
+ ['chase','安曇野わさびの売り込みトラック','🚚',34.975,138.945,'安曇野わさびのトラックが、伊豆で「本場はこっち」って売ってる！捕まえて','ツーンの刑、執行完了','わさび',35.13,138.86],
+ ['swarm','ボクの帽子をとった凧','🪁',34.64,138.13,'ボクの帽子をとってったの、たぶんあの凧たち。5つ全部たおして','帽子は見つからなかった。風のせい','カツオ'],
+ ['raid','鹿児島茶の出張販売所','🍵',34.76,137.45,'鹿児島茶の出張販売所が県境にできた。生産量で抜かれそうなの。こわして','深蒸しの苦さ、守ったよ','深蒸し菊川茶'],
+ ['swarm','「世界遺産なら富士山」ののぼり','🎌',35.03,138.93,'「世界遺産なら富士山」ののぼりが5本。反射炉もなんだけど！たおして','地味でも世界遺産','修善寺の黒米'],
+ ['chase','ウチの茶葉を積んだトラック','🚛',34.74,138.22,'ウチの茶葉を積んだトラックが、鹿児島へ逃げてく！止めて','見渡す限り、茶畑が戻った','深蒸し茶',34.76,137.96],
+ ['raid','「金目鯛は銚子」の看板','🐟',34.8,139.05,'「金目鯛といえば千葉の銚子」って看板が立ってる。泣いてないけど、こわして','目が赤いのは、うれし涙','金目鯛'],
+ ['swarm','「春はソメイヨシノ」の看板','🌸',34.76,138.99,'「本当の春はソメイヨシノ」って看板が5つ。2月だって春だもん。たおして','2月の春も、悪くないでしょ','河津桜'],
+ ['raid','「伊勢海老は伊勢」の看板','🦞',34.66,138.86,'「伊勢海老は伊勢のもの」って看板がある。伊勢じゃなくても伊勢海老なの！こわして','名前はゆずれない','伊勢海老'],
+ ['swarm','「なまこ料理」のまちがいのぼり','🎌',34.755,138.78,'なまこ壁を料理だと思ってるのぼりが5本。食べられないって！たおして','壁です。食べないでね','桜葉もち'],
+ ['raid','よその「夕日日本一」看板','🌇',34.85,138.77,'よその町の「夕日日本一」看板がウチに立ってる。日本一はウチ！こわして','今日の夕日も日本一','宇久須のクリスタルガラス'],
+ ['chase','夏をひとり占めする桃のトラック','🍑',35.08,138.95,'山梨の桃トラックが夏の主役をとりに来た。スイカの町の意地、見せて','スイカの季節は、まだ先','丹那牛乳',35.3,138.94],
+ ['raid','清水町に立った「清水区」の看板','🪧',35.1,138.9,'清水町に「ようこそ清水区へ」って看板が立ってる。ほんとに違うの。こわして','清水町は、清水町','湧き水'],
+ ['swarm','「長泉ってどこ？」看板','❓',35.14,138.89,'「長泉ってどこ？」って看板が5つ。ここだよ！たおして','これで場所、覚えてもらえたかな','長泉の白ネギ'],
+ ['chase','相撲から逃げた熊','🐻',35.36,138.99,'相撲のとちゅうで熊が逃げた！神奈川へ帰る前に止めて','勝負はまた明日','足柄茶',35.42,139.08],
+ ['swarm','よその吉田町の看板','🪧',34.77,138.25,'全国の吉田町が看板を立ててきた。5つ全部たおして、吉田はここだって教えて','吉田は、ここ','吉田のうなぎ'],
+ ['chase','「これからはリニア」宣伝カー','🚄',35.12,138.1,'「これからはリニア」って宣伝カーが、山を越えて長野へ逃げてく！SLの意地を見せて','ポッポー（勝った）','川根茶',35.38,138.02],
+ ['raid','北海道とうもろこしの直売所','🌽',34.84,137.93,'北海道とうもろこしの直売所が森町にできた。甘さならウチ！こわして','甘いのは、ボク','甘々娘']];
+// ---------------------------------------------------------------- ご当地キャラの依頼（v64）
+const RQS=window.SCALE2?0.3:1; // 標的の大きさ（GitHub版は町が小さいので小さく）
+function rqLand(x,z){ const ok=(a,b)=>a>G.X0+20&&a<G.X1-20&&b>G.Z0+20&&b<G.Z1-20&&G.terrainH(a,b)>0.8; if(ok(x,z)) return [x,z];
+  for(let r=6;r<=240;r+=6) for(let k=0;k<12;k++){ const a=x+Math.cos(k/12*6.283)*r, b=z+Math.sin(k/12*6.283)*r; if(ok(a,b)) return [a,b]; } return [x,z]; }
+function rqMat(c){ return new THREE.MeshLambertMaterial({color:c}); }
+function rqModel(kind,r){ const g=new THREE.Group(); g.userData.dyn=true; const s=RQS; let top=10;
+  if(kind==='raid'){ const base=new THREE.Mesh(new THREE.BoxGeometry(9,5,7),rqMat(0xf4efe4)); base.position.y=2.5; g.add(base);
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(10.5,1,8.5),rqMat(0xd8483a)); roof.position.y=5.5; g.add(roof);
+    for(const sx of [-3.6,3.6]){ const p=new THREE.Mesh(new THREE.BoxGeometry(0.6,8,0.6),rqMat(0x6a5a4a)); p.position.set(sx,9,0); g.add(p); }
+    const bd=new THREE.Mesh(new THREE.BoxGeometry(10,4.6,0.6),rqMat(0xfffdf4)); bd.position.y=12; g.add(bd); top=19; }
+  else if(kind==='swarm'){ const p=new THREE.Mesh(new THREE.BoxGeometry(0.5,6,0.5),rqMat(0x6a5a4a)); p.position.y=3; g.add(p);
+    const bd=new THREE.Mesh(new THREE.BoxGeometry(4.4,3.2,0.4),rqMat(0xfffdf4)); bd.position.y=6.4; g.add(bd); top=11; }
+  else { const bed=new THREE.Mesh(new THREE.BoxGeometry(3.6,3.4,7),rqMat(0xf4efe4)); bed.position.set(0,2.6,-0.8); g.add(bed);
+    const cab=new THREE.Mesh(new THREE.BoxGeometry(3.4,2.6,2.4),rqMat(0xd8483a)); cab.position.set(0,2.2,3.6); g.add(cab);
+    for(const [wx,wz] of [[-1.7,-3],[1.7,-3],[-1.7,3.4],[1.7,3.4]]){ const w=new THREE.Mesh(new THREE.CylinderGeometry(0.8,0.8,0.5,10),rqMat(0x2b2118)); w.rotation.z=Math.PI/2; w.position.set(wx,0.8,wz); g.add(w); } top=11; }
+  const em=sprite(emojiTex(r[2]),kind==='swarm'?4.5:7); em.position.y=top-3; g.add(em); g.userData.em=em;
+  g.scale.setScalar(s); scene.add(g); return g; }
+function rqLabel(txt){ const lb=sprite(textTex(txt,{fs:40,bg:'#fff3c4',color:'#2B2118',stroke:'#fff3c4'}),1.3); lb.userData.dyn=true; scene.add(lb); return lb; }
+taskDesc=function(o){ const r=REQ[o.i]; const [x,z]=rqLand(...G.ll(r[3],r[4])); const d=Math.hypot(x-o.x,z-o.z), pv=Math.max(0.3,PV||1);
+  if(r[0]==='chase'){ const [ex,ez]=rqLand(...G.ll(r[8],r[9])); const len=Math.hypot(ex-x,ez-z), v=13*pv; return {ty:'req',k:'chase',r,x,z,ex,ez,v,lim:Math.round(len/v),rew:700,item:r[7],txt:r[5]+'（逃げきられたら失敗）'}; }
+  const lim=Math.round(40+d/(18*pv)); return {ty:'req',k:r[0],r,x,z,lim,rew:r[0]==='swarm'?600:500,item:r[7],txt:r[5]+'（'+lim+'秒以内）'}; };
+const _taskStart0=taskStart; taskStart=function(o,td){ if(td.ty!=='req') return _taskStart0(o,td);
+  TASK=Object.assign({o,t:td.lim,d0:dCount},td); const r=td.r, T=TASK.tg=[];
+  if(td.k==='swarm'){ for(let i=0;i<5;i++){ const a=i/5*6.283+Math.random()*0.6, rr=(14+Math.random()*26)*Math.max(RQS,0.5); const [x,z]=rqLand(td.x+Math.cos(a)*rr,td.z+Math.sin(a)*rr); T.push({x,z,hp:1,R:3.5*RQS,g:rqModel('swarm',r),yaw:Math.random()*6.28}); } }
+  else { T.push({x:td.x,z:td.z,hp:3,R:(td.k==='raid'?7:5)*RQS,g:rqModel(td.k,r),yaw:Math.atan2(P.x-td.x,P.z-td.z)}); }
+  TASK.lb=rqLabel(r[1]); destSel={x:td.x,z:td.z,name:r[1]}; TASK.dest=destSel; SFX.spot(); narr(o.c[3]+'の依頼：'+r[1]+'をなんとかしろ！',1); };
+function rqKill(t){ if(!t.g) return; const y=Math.max(0,G.terrainH(t.x,t.z));
+  burst(t.x,y+3*RQS,t.z,Math.round(10),{kind:'puff',color:0xcfc4b2,size:4*RQS+1.5,speed:6,up:0.3,life:1.2,grav:-0.4,grow:2});
+  burst(t.x,y+4*RQS,t.z,8,{kind:'chunk',color:0xd8483a,size:1.2*RQS+0.4,speed:12,up:0.8,life:1.1,grav:20});
+  burst(t.x,y+6*RQS,t.z,5,{emo:TASK.r[2],size:3,speed:16,lift:10});
+  scene.remove(t.g); t.g=null; t.hp=0; SFX.boom(); buzz(40); }
+function rqHit(t,n){ if(!t.g||t.inv>0) return; t.inv=0.2; t.hp-=n; t.squash=1; SFX.bossHit&&SFX.bossHit(); if(t.hp<=0) rqKill(t); }
+function reqHitArea(x,z,R){ if(!TASK||TASK.ty!=='req'||!TASK.tg) return; for(const t of TASK.tg){ if(t.g&&Math.hypot(t.x-x,t.z-z)<R+t.R+1) rqHit(t,1); } }
+function rqEnd(){ if(!TASK||!TASK.tg) return; for(const t of TASK.tg){ if(t.g){ scene.remove(t.g); t.g=null; } } if(TASK.lb){ scene.remove(TASK.lb); TASK.lb=null; } if(destSel&&destSel===TASK.dest) destSel=null; }
+const _taskUpd0=taskUpd; taskUpd=function(dt){ if(!TASK||TASK.ty!=='req') return _taskUpd0(dt); const el=$('taskChip'); TASK.t-=dt; const T=TASK.tg;
+  if(TASK.k==='chase'){ const t=T[0]; if(t.g){ const dx=TASK.ex-t.x, dz=TASK.ez-t.z, d=Math.hypot(dx,dz); if(d>1){ const s=Math.min(d,TASK.v*dt); t.x+=dx/d*s; t.z+=dz/d*s; t.yaw=Math.atan2(dx,dz); } if(d<4) TASK.t=0; if(TASK.dest){ TASK.dest.x=t.x; TASK.dest.z=t.z; } } }
+  let left=0, cx=0, cz=0; for(const t of T){ if(!t.g) continue; left++; cx+=t.x; cz+=t.z; t.inv=Math.max(0,(t.inv||0)-dt); const y=Math.max(0,G.terrainH(t.x,t.z)); t.squash=Math.max(0,(t.squash||0)-dt*5);
+    t.g.position.set(t.x,y+(TASK.k==='chase'?Math.abs(Math.sin(performance.now()*0.012))*0.3*RQS:0),t.z); t.g.rotation.y=t.yaw; const q=t.squash; t.g.scale.set(RQS*(1+0.18*q),RQS*(1-0.22*q),RQS*(1+0.18*q));
+    if(Math.hypot(P.x-t.x,P.z-t.z)<t.R+2&&Math.abs(P.y-y)<12*Math.max(RQS,0.4)&&Math.abs(P.spd||0)>15*Math.max(0.3,PV||1)) rqHit(t,1); }
+  left=0; cx=0; cz=0; for(const t of T){ if(t.g){ left++; cx+=t.x; cz+=t.z; } }
+  if(TASK.lb){ TASK.lb.visible=left>0; if(left){ const t=T.find(q=>q.g); TASK.lb.position.set(left>1?cx/left:t.x,Math.max(0,G.terrainH(t.x,t.z))+(TASK.k==='raid'?24:15)*RQS+2,left>1?cz/left:t.z); } }
+  if(TASK.k==='swarm'&&TASK.dest&&left){ TASK.dest.x=cx/left; TASK.dest.z=cz/left; }
+  const d=left?Math.hypot(P.x-(cx/left),P.z-(cz/left)):0; const prog=TASK.k==='swarm'?(T.length-left)+' / '+T.length+'　'+kmS(d):kmS(d);
+  if(el){ el.style.display=MGA?'none':'block'; el.textContent='🎯 '+TASK.r[1]+'：'+prog+'　残り'+Math.max(0,Math.ceil(TASK.t))+'秒'; }
+  if(!left){ const o=TASK.o, st=S.chara[o.i]; const rew=Math.round(TASK.rew*(st.done?0.5:1)*(1+0.15*curRank())); st.done=(st.done||0)+1; S.tasksDone=(S.tasksDone||0)+1; addPts(rew);
+    let gift=''; if(TASK.item&&!S.items[TASK.item]){ addItem(TASK.item,1); gift='　お礼に「'+TASK.item+'」をもらった'; }
+    banner('依頼達成！',o.c[3]+'「'+TASK.r[6]+'」　+'+rew+'pt'+gift); SFX.spot(); buzz(60); rqEnd(); TASK=null; save(); checkMissions(); return; }
+  if(TASK.t<=0){ toast('依頼失敗…',TASK.o.c[3]+'「'+(TASK.k==='chase'?'逃げられちゃった…':'やっぱりね…')+'」（また話しかければ再挑戦できる）'); SFX.ng(); rqEnd(); TASK=null; } };
+{ const _bc=blastCars; blastCars=function(x,z,R){ reqHitArea(x,z,R); return _bc(x,z,R); }; }
 // ---------------------------------------------------------------- 既存の処理につなぐ
 { const _do=destroyObj; destroyObj=function(o,s){ const r=_do(o,s); if(r) dCount++; return r; }; }
 { const _dp=dPts; dPts=function(b,x,z){ return Math.round(_dp(b,x,z)*festMul(x,z)); }; }
