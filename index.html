@@ -5440,6 +5440,8 @@ const NEW8=new Set(['nozomi','oigawa','sawayaka','fuji','chabou','unagi','onsen'
  ['fuji','富士山を盛れ','富士山・南麓',[35.30,138.70],'🗻'],['chabou','お茶の生産量防衛戦','牧之原',[34.72,138.22],'🍵'],['unagi','浜名湖の大うなぎ追跡','浜名湖・舘山寺',[34.765,137.61],'🐍']]
  .forEach(([id,name,place,ll,emo])=>{ if(!MINI.GAMES.some(g=>g.id===id)) MINI.GAMES.push({id,name,place,ll,emo,dur:60,stars:[1,2,3],how:''}); });
 { const g=MINI.GAMES.find(q=>q.id==='onsen'); if(g) g.name='温泉掘り当て'; }
+// v68：古いミニゲームを外して、新しい8本だけにする
+for(let i=MINI.GAMES.length-1;i>=0;i--) if(!NEW8.has(MINI.GAMES[i].id)) MINI.GAMES.splice(i,1);
 function m8Mesh(geo,col,x,y,z){ const m=new THREE.Mesh(geo,M(col)); m.position.set(x,y,z); m.castShadow=true; return mgObj(m); }
 // 向いている方向へ投げる。test(p) が true を返したら当たり
 function m8Throw(A,em,cd,test,onLand){ if(A.cd>0) return null; A.cd=cd; const d=aimV(); const h=Math.hypot(d.x,d.z)||1, sp=58*MDS;
